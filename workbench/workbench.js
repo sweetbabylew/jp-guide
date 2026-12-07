@@ -60,14 +60,14 @@
     [T,W-2*T].forEach(function(y){ add('base','wall','Floor cleat, side',[legX[0]+LEG_W,y,d.underFloor],[between,CLEAT,CLEAT],{t:CLEAT,w:CLEAT,l:between},'1 × 1'); });
     [T,L-2*T].forEach(function(x){ add('base','pocket','End piece, between the rails',[x,3*T,d.zFloor],[T,wellWid,INNER_H],{t:T,w:INNER_H,l:wellWid},'1 × '+INNER_H); });
     [2*T,W-3*T].forEach(function(y){ add('base','pocket','Inner rail, full length',[T,y,d.zFloor],[insideLen,T,INNER_H],{t:T,w:INNER_H,l:insideLen},'1 × '+INNER_H); });
-    [T,W-2*T].forEach(function(y){ add('base','pocket','Stop block, between the pockets',[legX[0]+LEG_W,y,d.zFloor],[between,T,INNER_H],{t:T,w:INNER_H,l:between},'1 × '+INNER_H); });
+    [T,W-2*T].forEach(function(y){ add('base','pocket','Stop block, between the mortises',[legX[0]+LEG_W,y,d.zFloor],[between,T,INNER_H],{t:T,w:INNER_H,l:between},'1 × '+INNER_H); });
 
     var ws='1 × '+TOP_WALL, rip='1 × '+fmt(TOP_IN);
     [0,W-T].forEach(function(y){ add('top','wall','Long wall',[0,y,d.zTop],[L,T,TOP_WALL],{t:T,w:TOP_WALL,l:L},ws); });
     [0,L-T].forEach(function(x){ add('top','wall','End wall',[x,T,d.zTop],[T,insideWid,TOP_WALL],{t:T,w:TOP_WALL,l:insideWid},ws); });
     [T,L-2*T].forEach(function(x){ add('top','pocket','End piece, between the supports',[x,3*T,d.zInner],[T,wellWid,TOP_IN],{t:T,w:TOP_IN,l:wellWid},rip); });
     [2*T,W-3*T].forEach(function(y){ add('top','pocket','Full-length support',[T,y,d.zInner],[insideLen,T,TOP_IN],{t:T,w:TOP_IN,l:insideLen},rip); });
-    [T,W-2*T].forEach(function(y){ add('top','pocket','Stop block, between the pockets',[legX[0]+LEG_W,y,d.zInner],[between,T,TOP_IN],{t:T,w:TOP_IN,l:between},rip); });
+    [T,W-2*T].forEach(function(y){ add('top','pocket','Stop block, between the mortises',[legX[0]+LEG_W,y,d.zInner],[between,T,TOP_IN],{t:T,w:TOP_IN,l:between},rip); });
     [0,1].forEach(function(i){ add('top','ply','Plywood top, one of two layers glued together',[T,T,d.zPly+i*PLY/2],[insideLen,insideWid,PLY/2],{t:PLY/2,w:insideWid,l:insideLen},'3/4 plywood'); });
     return parts;
   }
