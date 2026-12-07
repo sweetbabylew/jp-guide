@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breakdown workbench with tool chest — chairmak.ing</title>
+<meta name="description" content="Free plans for a small workbench that comes apart into a closed box: 30 × 24 × 34 in assembled, 30 × 24 × 13 in packed, with a tool tray in the base. 3D model, cut list, hardware, step-by-step notes and nine printable sheets.">
+<link rel="canonical" href="https://chairmak.ing/workbench/">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#eee5d6">
+<meta property="og:title" content="Breakdown workbench with tool chest — chairmak.ing">
+<meta property="og:description" content="A small workbench that comes apart into a closed box, with a tool tray in the base. Free plans, 3D model and cut list.">
+<meta property="og:url" content="https://chairmak.ing/workbench/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://chairmak.ing/workbench/media/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chairmak.ing/workbench/media/og-image.jpg">
+<style>
+:root {
+  --ground: #eee5d6;
+  --paper: #f9f3e8;
+  --paper-light: #fffdf8;
+  --ink: #2a241e;
+  --muted: #655b50;
+  --rule: #d2c1a5;
+  --rust: #923f2b;
+  --rust-soft: #ead7c9;
+  --blue: #315f89;
+  --blue-light: #dce7ef;
+  --navy: #1e2a34;
+  --oak: #c8a16c;
+  --sans: "Avenir Next", Avenir, "Helvetica Neue", system-ui, -apple-system, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; color: var(--ink); background: var(--ground); font: 16px/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+a { color: var(--blue); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.skip-link { position: fixed; z-index: 50; top: 12px; left: 12px; padding: 10px 14px; color: #fff; background: var(--navy); text-decoration: none; transform: translateY(-160%); }
+.skip-link:focus { transform: translateY(0); }
+
+.site-header { max-width: 1180px; margin: 0 auto; padding: 28px 30px 0; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.wordmark { color: var(--ink); font-weight: 800; letter-spacing: -.025em; text-decoration: none; }
+.site-header nav { display: flex; gap: 18px; font-size: 14px; }
+.site-header nav a { color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 36px 30px 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+
+.intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 40px; align-items: start; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+.eyebrow { margin: 0 0 8px; color: var(--rust); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: 0; font: 600 clamp(34px, 5vw, 52px)/1.04 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.lede { margin: 16px 0 0; max-width: 40em; font-size: 18px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+.button { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--navy); border-radius: 2px; color: #fff; background: var(--navy); font-weight: 700; text-decoration: none; }
+.button.quiet { color: var(--navy); background: transparent; }
+.button:hover { background: #2c3d4b; color: #fff; }
+.facts { margin: 0; padding: 18px 20px; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; background: var(--paper-light); border: 1px solid var(--rule); font-size: 15px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.toc { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+
+section > h2, .panel h2 { margin: 0 0 10px; font: 600 28px/1.15 var(--serif); }
+h2 small { margin-left: 8px; color: var(--muted); font: 400 14px/1.3 var(--sans); }
+h3 { margin: 22px 0 8px; font: 600 19px/1.25 var(--serif); }
+.panel { background: var(--paper-light); border: 1px solid var(--rule); }
+.pad { padding: 22px 24px; }
+.measure { max-width: 46em; }
+.muted { color: var(--muted); }
+
+.work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+.seg { display: inline-flex; border: 1px solid var(--navy); border-radius: 2px; overflow: hidden; }
+.seg button { font: 600 14px var(--sans); padding: 7px 14px; background: transparent; color: var(--navy); border: 0; border-right: 1px solid var(--navy); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+.zoom { display: inline-flex; gap: 6px; margin-left: auto; }
+.zoom button { width: 34px; height: 34px; font: 500 18px/1 var(--sans); background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; cursor: pointer; }
+.stage { position: relative; aspect-ratio: 4 / 3; max-height: 640px; width: 100%; background: #fff; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.stage .fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); background: var(--paper-light); }
+.read { min-height: 44px; padding: 11px 12px; border-top: 1px solid var(--rule); font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 12px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend i { width: 12px; height: 12px; border: 1px solid var(--ink); display: inline-block; }
+
+.side { display: grid; gap: 16px; }
+.side p { margin: 0 0 12px; }
+.side p:last-child { margin-bottom: 0; }
+
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 0; }
+.figs figure { margin: 0; background: #fff; border: 1px solid var(--rule); }
+.figs img { display: block; width: 100%; height: auto; }
+.figs figcaption { padding: 8px 10px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); background: var(--paper-light); }
+
+ul.notes, ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; }
+
+.sizes { margin: 0; max-width: 34em; display: grid; grid-template-columns: 1fr auto; row-gap: 6px; }
+.sizes dt { color: var(--muted); padding: 0 16px 6px 0; border-bottom: 1px dotted var(--rule); }
+.sizes dd { margin: 0; padding-bottom: 6px; border-bottom: 1px dotted var(--rule); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.soft { color: var(--muted); }
+tr.grp td { font: 600 18px/1.2 var(--serif); padding-top: 16px; border-bottom: 1px solid var(--ink); }
+.note { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+
+.traywrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.traywrap .note:first-child { margin-top: 0; }
+table.tools { margin-top: 10px; font-size: 14px; }
+table.tools td, table.tools th { padding: 3px 10px 3px 0; }
+#trayPlan { display: block; width: 100%; height: auto; --flat: #6f8fb0; --edge: #9a7fb8; }
+#trayPlan .tw { fill: #c9ab7c; stroke: var(--ink); stroke-width: .06; }
+#trayPlan .tf { fill: #efe2bf; stroke: var(--ink); stroke-width: .06; }
+#trayPlan .td { fill: #8a7a5c; }
+#trayPlan .ts { fill: none; stroke: #8a7a5c; stroke-width: .06; stroke-dasharray: .12 .16; }
+#trayPlan .tsl { font: 500 .5px var(--sans); fill: #6b5d43; }
+#trayPlan .tt rect, #trayPlan .tt polygon { stroke: #1b2a2c; stroke-width: .07; }
+#trayPlan .tt.flat rect, #trayPlan .tt.flat polygon { fill: var(--flat); }
+#trayPlan .tt.edge rect, #trayPlan .tt.edge polygon { fill: var(--edge); }
+#trayPlan .tt.est rect, #trayPlan .tt.est polygon { stroke-dasharray: .3 .18; }
+#trayPlan .tb circle { fill: #f7f9f8; stroke: #1b2a2c; stroke-width: .06; }
+#trayPlan .tb text { font: 700 .62px var(--sans); fill: #1b2a2c; }
+.traykey { border-top: 0; padding: 10px 0 0; }
+.traykey .kf { background: #6f8fb0; } .traykey .ke { background: #9a7fb8; } .traykey .kd { background: #8a7a5c; } .traykey .kq { background: transparent; border-style: dashed; }
+
+.sheets { margin: 0; padding-left: 22px; columns: 2; column-gap: 40px; }
+.sheets li { margin: 0 0 6px; break-inside: avoid; }
+
+footer { max-width: 1180px; margin: 0 auto; padding: 0 30px 34px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 13px; }
+footer a { color: var(--muted); }
+
+@media (max-width: 880px) {
+  .intro, .work, .traywrap, .cols { grid-template-columns: minmax(0, 1fr); }
+  .stage { aspect-ratio: 1 / 1; }
+  .zoom { margin-left: 0; }
+}
+@media (max-width: 600px) {
+  .site-header, main, footer { padding-left: 16px; padding-right: 16px; }
+  .figs { grid-template-columns: minmax(0, 1fr); }
+  .sheets { columns: 1; }
+  .pad { padding: 18px 16px; }
+  .sizes dd { white-space: normal; max-width: 11em; }
+}
+@media print {
+  body { background: #fff; }
+  .skip-link, .site-header nav, .actions, .toc, #model-panel { display: none !important; }
+  .panel { border: 0; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="wordmark" href="/">chairmak.ing</a>
+  <nav aria-label="Workbench"><a href="plans/">Printable plans</a><a href="breakdown-workbench-plans.pdf">PDF</a></nav>
+</header>
+
+<main id="main">
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <p class="eyebrow">Shop furniture · free plans</p>
+      <h1 id="title">Breakdown workbench with tool chest</h1>
+      <p class="lede">A small workbench for teaching that comes apart into a closed box. The four legs drop into mortises in the base and the top, and eight bolts hold them. To pack it up, the top becomes a lid over the tool tray in the base and the legs go underneath.</p>
+      <p class="actions">
+        <a class="button" href="plans/">See the plans (9 sheets)</a>
+        <a class="button quiet" href="breakdown-workbench-plans.pdf" download>Download the PDF</a>
+      </p>
+    </div>
+    <dl class="facts" aria-label="At a glance">
+      <dt>Assembled</dt><dd>30 × 24 × 34 in high</dd>
+      <dt>Packed</dt><dd>30 × 24 × 13 in, legs underneath</dd>
+      <dt>Tool tray</dt><dd>26 × 18 × 4 in inside</dd>
+      <dt>Wood</dt><dd>Boards a full 1 in thick, plus 3/4 and 1/2 in plywood</dd>
+      <dt>Hardware</dt><dd>8 bolts and 8 T-nuts</dd>
+      <dt>Tools</dt><dd>Saw, plane, drill, 3/8 in bit, 1 1/8 in Forstner bit, clamps</dd>
+    </dl>
+  </section>
+
+  <nav aria-label="On this page">
+    <ul class="toc">
+      <li><a href="#model">3D model</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#sizes-sec">Sizes</a></li>
+      <li><a href="#cut-sec">Cut list</a></li>
+      <li><a href="#hardware">Hardware</a></li>
+      <li><a href="#build">Building it</a></li>
+      <li><a href="#tray">Tool tray</a></li>
+      <li><a href="#plans">Plans</a></li>
+    </ul>
+  </nav>
+
+  <div class="work" id="model">
+    <section class="panel" id="model-panel" aria-label="3D model">
+      <div class="bar">
+        <div class="seg" id="viewSeg" role="group" aria-label="View">
+          <button type="button" data-view="assembled" aria-pressed="true">Assembled</button>
+          <button type="button" data-view="exploded" aria-pressed="false">Exploded</button>
+          <button type="button" data-view="packed" aria-pressed="false">Packed</button>
+        </div>
+        <label class="check" for="showPly"><input type="checkbox" id="showPly" checked> Plywood top</label>
+        <label class="check" for="showTools"><input type="checkbox" id="showTools" checked> Tools</label>
+        <div class="zoom">
+          <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+          <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="stage" id="stage"><canvas id="c" aria-label="3D model of the workbench. Drag to turn it."></canvas></div>
+      <div class="read" id="read" aria-live="polite">Drag to turn the model. Point at a piece to see its name and size.</div>
+      <div class="legend">
+        <span><i style="background:#c9ab7c"></i>Walls</span>
+        <span><i style="background:#d8c598"></i>Plywood</span>
+        <span><i style="background:#a9713f"></i>Legs</span>
+        <span><i style="background:#86a596"></i>Strips that hold the legs</span>
+        <span><i style="background:#2e3436"></i>Bolts</span>
+        <span><i style="background:#b9c2ca"></i>Tools, simplified</span>
+        <span><i style="background:#e6dcc6"></i>Tray dividers</span>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel pad" id="how">
+        <h2>How it works</h2>
+        <p>The base and the top are both reinforced 1 in frames. Laminated boards create mortises for the legs.</p>
+        <p>Each leg is two 1 × 4 boards glued face to face. The inner board is 7 in longer than the outer one, so it sticks out 3 1/2 in at each end as the tenons. A bolt through the wall locks each joint.</p>
+        <p>The base holds all the tools, and the collapsed benchkits can be stacked for storage.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel pad" aria-labelledby="views-title">
+    <h2 id="views-title">Three views</h2>
+    <div class="figs">
+      <figure><img src="media/assembled.jpg" width="880" height="660" alt="The workbench assembled, with tools in the tray in the base" loading="lazy"><figcaption>Assembled, with tools in the tray</figcaption></figure>
+      <figure><img src="media/tray.jpg" width="880" height="660" alt="The tool tray seen from above, with an example layout of tools and dividers" loading="lazy"><figcaption>The tool tray, example layout</figcaption></figure>
+      <figure><img src="media/closed.jpg" width="880" height="660" alt="The workbench packed into a closed box, with the legs on the ground underneath" loading="lazy"><figcaption>Packed, legs on the ground underneath</figcaption></figure>
+    </div>
+  </section>
+
+
+  <section class="panel pad" id="sizes-sec" aria-labelledby="sizes-title">
+    <h2 id="sizes-title">Key sizes</h2>
+    <dl class="sizes">
+      <dt>Overall, assembled</dt><dd>30 × 24 × 34 in</dd>
+      <dt>Packed</dt><dd>30 × 24 × 13 in</dd>
+      <dt>Approximate weight</dt><dd>60 to 95 lb, depending on the wood</dd>
+      <dt>Tool tray, inside</dt><dd>26 × 18 × 4 in</dd>
+    </dl>
+  </section>
+
+  <section class="panel pad" id="cut-sec" aria-labelledby="cut-title">
+    <h2 id="cut-title">Cut list <small>actual sizes in inches: thickness × width × length</small></h2>
+    <div class="scroll"><table id="cut" class="measure"><thead><tr><th class="n">Qty</th><th>Piece</th><th class="n">Size</th></tr></thead><tbody>
+      <tr class="grp"><td colspan="3">Base</td></tr>
+      <tr><td class="n">2</td><td>Long wall, 18 × 2 1/2 cutout</td><td class="n">1 × 8 × 30</td></tr>
+      <tr><td class="n">2</td><td>End wall, 18 × 2 1/2 cutout</td><td class="n">1 × 8 × 22</td></tr>
+      <tr><td class="n">1</td><td>Tray floor, corners notched 3 × 1</td><td class="n">1/2 × 22 × 28</td></tr>
+      <tr><td class="n">2</td><td>Floor cleat, end</td><td class="n">1 × 1 × 20</td></tr>
+      <tr><td class="n">2</td><td>Floor cleat, side</td><td class="n">1 × 1 × 22</td></tr>
+      <tr><td class="n">2</td><td>End piece, between the rails</td><td class="n">1 × 4 × 18</td></tr>
+      <tr><td class="n">2</td><td>Inner rail, full length</td><td class="n">1 × 4 × 28</td></tr>
+      <tr><td class="n">2</td><td>Stop block, between the mortises</td><td class="n">1 × 4 × 22</td></tr>
+      <tr class="grp"><td colspan="3">Top</td></tr>
+      <tr><td class="n">2</td><td>Long wall</td><td class="n">1 × 5 × 30</td></tr>
+      <tr><td class="n">2</td><td>End wall</td><td class="n">1 × 5 × 22</td></tr>
+      <tr><td class="n">2</td><td>End piece, between the supports</td><td class="n">1 × 2 1/2 × 18</td></tr>
+      <tr><td class="n">2</td><td>Full-length support</td><td class="n">1 × 2 1/2 × 28</td></tr>
+      <tr><td class="n">2</td><td>Stop block, between the mortises</td><td class="n">1 × 2 1/2 × 22</td></tr>
+      <tr><td class="n">2</td><td>Plywood top, one of two layers glued together</td><td class="n">3/4 × 22 × 28</td></tr>
+      <tr class="grp"><td colspan="3">Legs</td></tr>
+      <tr><td class="n">4</td><td>Long board, notched 1 × 3 1/2 at both ends</td><td class="n">1 × 4 × 28</td></tr>
+      <tr><td class="n">4</td><td>Short board, square both ends</td><td class="n">1 × 4 × 21</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="panel pad" id="hardware" aria-labelledby="hw-title">
+    <h2 id="hw-title">Hardware</h2>
+    <div class="scroll"><table class="measure">
+      <thead><tr><th class="n">Qty</th><th>Item</th></tr></thead>
+      <tbody>
+        <tr><td class="n">8</td><td>Hex bolts, 3/8-16 × 2 3/4 in</td></tr>
+        <tr><td class="n">8</td><td>Flat washers for 3/8 in bolts, 1 in across, one under each head</td></tr>
+        <tr><td class="n">8</td><td>Pronged T-nuts, 3/8-16, one set flush at each rail and support hole</td></tr>
+        <tr><td class="n">4</td><td>Rubber pads, one under each foot. They add their own thickness to the 34 in height.</td></tr>
+        <tr><td class="n">—</td><td>Wood glue, and screws about 1 3/4 in long for the plywood top, the tray floor and the strips</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="panel pad" id="build" aria-labelledby="build-title">
+    <h2 id="build-title">Building it</h2>
+    <p class="measure">The drawn sizes have no allowance for fit. Read the clearances below before you start. Glue and screw every strip to the piece behind it, with a screw about every 6 in, clear of the bolt holes: the mortises are only as stiff as those glue joints.</p>
+    <div class="cols">
+      <div>
+        <h3>Legs</h3>
+        <ol class="steps">
+          <li>Cut four inner boards 1 × 4 × 28 in and four outer boards 1 × 4 × 21 in.</li>
+          <li>Notch each inner board 1 × 3 1/2 in at both ends, on the same edge.</li>
+          <li>Glue an outer board to each inner board, edges flush, 3 1/2 in from each end. The ends of the outer board are the shoulders.</li>
+        </ol>
+        <h3>Base</h3>
+        <ol class="steps">
+          <li>Cut the four walls and saw the 18 × 2 1/2 in cutout, centered, in the bottom edge of each.</li>
+          <li>Glue and screw the walls into a 30 × 24 in frame, with the long walls covering the ends of the end walls. Check it is square: both diagonals should measure 38 7/16 in.</li>
+          <li>Glue the 1 × 1 cleats inside with their top faces 4 1/2 in off the ground: one across each end between the mortises, and one along each side between the legs.</li>
+          <li>Notch the corners of the tray floor 3 × 1 in and glue it onto the cleats. Its top face is now 5 in off the ground, 3 in below the rim.</li>
+          <li>Glue the two stop blocks to the long walls, standing on the floor, 4 in from each end.</li>
+          <li>Stand a leg in each corner with a sheet of paper wrapped around the tenon. Glue the two rails against the tenons and the stop blocks. Pull the legs out before the glue grabs them.</li>
+          <li>Glue the two end pieces to the end walls, between the rails.</li>
+        </ol>
+        <h3>Top</h3>
+        <ol class="steps">
+          <li>Build the frame the same way from the 1 × 5 walls and check the diagonals.</li>
+          <li>Work with the frame upside down. Glue in the stop blocks 4 in from each end, then the supports around a tenon in each corner, then the end pieces between the supports. Every strip sits 1 in down from the edge that is now on top: pencil that line around the inside first.</li>
+          <li>Turn the frame over. The strips are now 1 1/2 in below the top edges. Glue the two plywood layers face to face, then glue and screw them onto the strips.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Bolt holes</h3>
+        <ol class="steps">
+          <li>Stand the legs in the base and drop the top on. The outer boards should sit on the base’s rim and carry the top’s walls. If a tenon touches the plywood before its shoulder seats, trim the end of the tenon.</li>
+          <li>Mark the long walls 2 3/4 in from each end: 2 in below the base’s rim and 2 in above the bottom edge of the top’s walls. That makes eight marks.</li>
+          <li>At each mark, bore the counterbore first, 1 1/8 in across and 5/16 in deep, with a Forstner bit. Then drill a 3/8 in hole through its center, through the wall, the tenon and the rail or support in one pass. A drilling guide block keeps the bit square.</li>
+          <li>On the inside face, enlarge the hole to suit your T-nut and cut a shallow recess so its flange sits flush. Pull each T-nut into place with a bolt and washer from outside.</li>
+          <li>Bolt up from outside with a washer under each head. Heads and bolt ends should finish flush or slightly below.</li>
+        </ol>
+        <h3>Clearances to work in</h3>
+        <ul class="notes">
+          <li><strong>Tenon length.</strong> Take a little over 1/16 in off the end of every tenon, so the shoulder seats before the end of the tenon reaches the plywood.</li>
+          <li><strong>Lid height.</strong> When packed, the top must rest on the base’s rim, not on the tray walls. Plane the tray walls down a little over 1/16 in, so they stand just under 1 in above the rim.</li>
+          <li><strong>Lid width.</strong> The top’s walls slide down the outside of the tray walls with no room to spare. Bevel 1/16 in off the outside of the tray walls where they stand above the rim: the stop blocks, the end pieces and the ends of the rails.</li>
+        </ul>
+        <h3>Packing it up</h3>
+        <ol class="steps">
+          <li>Take out the eight bolts, lift the top off and pull out the legs.</li>
+          <li>Lay the four legs flat on the ground, side by side, about 17 in wide.</li>
+          <li>Set the base down over them. They pass under the end walls through the cutouts, with 1/2 in to spare.</li>
+          <li>Drop the top over the tray walls onto the base’s rim. Packed, the box is 30 × 24 × 13 in.</li>
+          <li>Thread the bolts back into their own T-nuts so they are not lost.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel pad" id="tray" aria-labelledby="tray-title">
+    <h2 id="tray-title">Tool tray <small>26 × 18 in inside, 4 in walls, 6 1/2 in from the floor to the closed lid</small></h2>
+    <div class="traywrap">
+      <div>
+        <svg id="trayPlan" role="img" aria-label="Plan of the tool tray, an example layout with each tool numbered as in the list beside it" viewBox="-1.4 -1.4 28.8 20.8">
+<rect x="-1" y="-1" width="28" height="20" class="tw">
+</rect>
+<rect x="0" y="0" width="26" height="18" class="tf">
+</rect>
+<rect x="0" y="1.25" width="26" height="0.5" class="td">
+</rect>
+<rect x="0" y="2.75" width="26" height="0.5" class="td">
+</rect>
+<rect x="0" y="4.75" width="26" height="0.5" class="td">
+</rect>
+<rect x="0" y="8.25" width="26" height="0.5" class="td">
+</rect>
+<rect x="16.1" y="5.25" width="0.5" height="3" class="td">
+</rect>
+<rect x="0" y="10.75" width="17" height="0.5" class="td">
+</rect>
+<rect x="17" y="8.75" width="0.5" height="9.25" class="td">
+</rect>
+<rect x="21.5" y="8.75" width="0.5" height="9.25" class="td">
+</rect>
+<rect x="14.15" y="8.9" width="2.7" height="1.45" class="ts">
+</rect>
+<text x="15.5" y="9.805" text-anchor="middle" class="tsl">spare</text>
+<rect x="2.75" y="15.25" width="11.5" height="0.75" class="ts">
+</rect>
+<text x="8.5" y="15.805" text-anchor="middle" class="tsl">spare</text>
+<g class="tt edge est">
+<title>Handsaw, push or pull · 24 1/2 × 1 1/4 × 5 1/2 in · typical size</title>
+<rect x="0.75" y="0" width="24.5" height="1.25" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="13" cy="0.62" r="0.52">
+</circle>
+<text x="13" y="0.83" text-anchor="middle">1</text>
+</g>
+<g class="tt edge est">
+<title>Flush-cut saw · 13 1/2 × 1 × 2 in · typical size</title>
+<rect x="0" y="1.75" width="13.5" height="1" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="6.7" cy="2.25" r="0.52">
+</circle>
+<text x="6.7" y="2.46" text-anchor="middle">2</text>
+</g>
+<g class="tt edge est">
+<title>Combination square, 12 in · 12 × 3/4 × 3 1/2 in · typical size</title>
+<rect x="13.75" y="1.75" width="12" height="0.75" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="19.7" cy="2.12" r="0.52">
+</circle>
+<text x="19.7" y="2.33" text-anchor="middle">3</text>
+</g>
+<g class="tt flat est">
+<title>Reamer, Tim Manney, thin end toward its cross-bar · 15 × 1 1/2 × 1 1/2 in · scaled from a photo</title>
+<polygon points="0.25,3.25 15.25,3.25 15.25,3.75 6.25,4.5 5.75,4.75 0.25,4.75" stroke-linejoin="round">
+</polygon>
+</g>
+<g class="tb">
+<circle cx="3.2" cy="4" r="0.52">
+</circle>
+<text x="3.2" y="4.21" text-anchor="middle">4</text>
+</g>
+<g class="tt flat est">
+<title>Bench chisel · 9 1/4 × 1 1/4 × 1 1/4 in · typical size</title>
+<rect x="24.7" y="8.75" width="1.25" height="9.25" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="25.32" cy="13.4" r="0.52">
+</circle>
+<text x="25.32" y="13.610000000000001" text-anchor="middle">5</text>
+</g>
+<g class="tt edge est">
+<title>Tapering plane, Kelly Harris · 16 × 3 × 3 1/2 in · scaled from a photo</title>
+<rect x="0" y="5.25" width="16" height="3" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="8" cy="6.75" r="0.52">
+</circle>
+<text x="8" y="6.96" text-anchor="middle">6</text>
+</g>
+<g class="tt flat est">
+<title>Marking gauge · 8 1/2 × 2 3/4 × 2 3/4 in · typical size</title>
+<rect x="16.75" y="5.25" width="8.5" height="2.75" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="21" cy="6.62" r="0.52">
+</circle>
+<text x="21" y="6.83" text-anchor="middle">7</text>
+</g>
+<g class="tt edge est">
+<title>Spokeshave · 10 1/2 × 1 3/4 × 2 1/4 in · typical size</title>
+<rect x="0" y="8.75" width="10.5" height="1.75" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="5.2" cy="9.62" r="0.52">
+</circle>
+<text x="5.2" y="9.83" text-anchor="middle">8</text>
+</g>
+<g class="tt edge est">
+<title>Tape measure · 3 × 1 1/2 × 3 in · typical size</title>
+<rect x="10.75" y="8.75" width="3" height="1.5" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="12.25" cy="9.5" r="0.52">
+</circle>
+<text x="12.25" y="9.71" text-anchor="middle">9</text>
+</g>
+<g class="tt edge est">
+<title>Ruler, 12 in · 12 × 1/4 × 1 in · typical size</title>
+<rect x="2.5" y="11.6" width="12" height="0.25" rx="0.125">
+</rect>
+</g>
+<g class="tb">
+<circle cx="15.3" cy="11.85" r="0.52">
+</circle>
+<text x="15.3" y="12.06" text-anchor="middle">10</text>
+</g>
+<g class="tt flat est">
+<title>Drawknife, Jason Lonon, 8 in blade · 17 × 5 1/2 × 3 in · scaled from a photo</title>
+<rect x="0" y="12.5" width="1.5" height="5.5" rx="0.25">
+</rect>
+<rect x="15.5" y="12.5" width="1.5" height="5.5" rx="0.25">
+</rect>
+<rect x="1.5" y="16.25" width="14" height="1.75" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="8.5" cy="17.1" r="0.52">
+</circle>
+<text x="8.5" y="17.310000000000002" text-anchor="middle">11</text>
+</g>
+<g class="tt edge est">
+<title>Travisher, Windsor Workshop, between the drawknife's handles · 12 × 2 1/4 × 4 1/4 in · scaled from a photo</title>
+<rect x="2.5" y="12.75" width="12" height="2.25" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="8.5" cy="13.87" r="0.52">
+</circle>
+<text x="8.5" y="14.08" text-anchor="middle">12</text>
+</g>
+<g class="tt flat est">
+<title>Reamer's cross-bar, alongside the reamer's thin end · 11 1/2 × 3/4 × 3/4 in · scaled from a photo</title>
+<rect x="14.25" y="4" width="11.5" height="0.75" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="20.5" cy="4.37" r="0.52">
+</circle>
+<text x="20.5" y="4.58" text-anchor="middle">13</text>
+</g>
+<g class="tt edge est">
+<title>Scorp, Jason Lonon · 9 × 4 × 6 in · scaled from a photo</title>
+<rect x="17.5" y="8.9" width="4" height="9" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="19.5" cy="13.4" r="0.52">
+</circle>
+<text x="19.5" y="13.610000000000001" text-anchor="middle">14</text>
+</g>
+<g class="tt edge est">
+<title>Bevel gauge, 6 in · 7 × 3/4 × 1 1/4 in · typical size</title>
+<rect x="22.25" y="8.9" width="0.75" height="7" rx="0.25">
+</rect>
+</g>
+<g class="tb">
+<circle cx="22.62" cy="16.7" r="0.52">
+</circle>
+<text x="22.62" y="16.91" text-anchor="middle">15</text>
+</g>
+<g class="tt edge est">
+<title>Card scraper · 6 × 1/4 × 2 1/2 in · typical size</title>
+<rect x="23.3" y="8.9" width="0.25" height="6" rx="0.125">
+</rect>
+</g>
+<g class="tb">
+<circle cx="23.42" cy="15.7" r="0.52">
+</circle>
+<text x="23.42" y="15.91" text-anchor="middle">16</text>
+</g>
+</svg>
+        <div class="legend traykey">
+          <span><i class="kf"></i>Lying flat</span>
+          <span><i class="ke"></i>On edge or on its side</span>
+          <span><i class="kd"></i>1/2 in divider</span>
+          <span><i class="kq"></i>Broken outline: estimated size</span>
+        </div>
+      </div>
+      <div>
+        <p class="note">This is an example layout.</p>
+        <table id="toolTable" class="tools"><thead><tr><th class="n">No.</th><th>Tool</th></tr></thead><tbody>
+          <tr><td class="n">1</td><td>Handsaw</td></tr>
+          <tr><td class="n">2</td><td>Flush-cut saw</td></tr>
+          <tr><td class="n">3</td><td>Combination square</td></tr>
+          <tr><td class="n">4</td><td>Reamer, Tim Manney</td></tr>
+          <tr><td class="n">5</td><td>Bench chisel</td></tr>
+          <tr><td class="n">6</td><td>Tapering plane, Kelly Harris</td></tr>
+          <tr><td class="n">7</td><td>Marking gauge</td></tr>
+          <tr><td class="n">8</td><td>Spokeshave</td></tr>
+          <tr><td class="n">9</td><td>Tape measure</td></tr>
+          <tr><td class="n">10</td><td>Ruler</td></tr>
+          <tr><td class="n">11</td><td>Drawknife, Jason Lonon</td></tr>
+          <tr><td class="n">12</td><td>Travisher, Windsor Workshop</td></tr>
+          <tr><td class="n">13</td><td>Reamer cross-bar</td></tr>
+          <tr><td class="n">14</td><td>Scorp, Jason Lonon</td></tr>
+          <tr><td class="n">15</td><td>Bevel gauge</td></tr>
+          <tr><td class="n">16</td><td>Card scraper</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel pad" id="plans" aria-labelledby="plans-title">
+    <h2 id="plans-title">Plans</h2>
+    <p class="measure">Nine sheets, drawn from the same figures as the model above. Each prints on one Letter page, landscape. <a href="plans/">View them online</a> or <a href="breakdown-workbench-plans.pdf" download>download the PDF</a>.</p>
+    <ol class="sheets">
+      <li><a href="plans/#s1">Cover and notes</a></li>
+      <li><a href="plans/#s2">Front and end views</a></li>
+      <li><a href="plans/#s3">Base, seen from above</a></li>
+      <li><a href="plans/#s4">Top, seen from below</a></li>
+      <li><a href="plans/#s5">Sections through the wall</a></li>
+      <li><a href="plans/#s6">Leg, corner joint and bolts</a></li>
+      <li><a href="plans/#s7">Shaped parts and the cut list</a></li>
+      <li><a href="plans/#s8">Hardware and how it goes together</a></li>
+      <li><a href="plans/#s9">Packed box and tool tray</a></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <span>Part of <a href="/">chairmak.ing</a>.</span>
+  <span>Plans dated December 2026.</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="workbench.js"></script>
+</body>
+</html>
