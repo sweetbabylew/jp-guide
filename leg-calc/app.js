@@ -13,6 +13,11 @@
 // height off the floor, and the page works out how long it has to be to
 // go right through both. The seat width, the seat depth and the stretcher's
 // tenon thickness are one each for the whole chair.
+// A chair's `shape` is 'square' (all of the above: legs measured from two
+// straight edges that meet at a corner) or 'round': a round seat with its legs
+// spaced evenly round it, where one set of numbers (`round`) does every leg
+// and the stretchers (`roundStretchers`) each name how far round the second
+// leg is. A chair keeps both sets, so switching shape loses nothing.
 // Everything typed is kept as text, exactly as typed, and saved in this
 // browser (localStorage). Nothing leaves the page.
 
@@ -34,6 +39,11 @@
   // What an empty stretcher box stands for: a 5/8 in tenon through a leg
   // 1 1/2 in thick (Claude's pick, 2026-11-15; Lewis has not named sizes).
   var STRETCH_DEFAULT = { in: { stretcherDia: 0.625, legDia: 1.5 }, mm: { stretcherDia: 16, legDia: 38 } };
+  // A round seat: the lengths typed for it, the numbers that can be worked out
+  // instead of typed, and how many legs the page offers.
+  var ROUND_LENGTH_KEYS = ['dia', 'mEdge', 'fEdge', 'height', 'length', 'thick'];
+  var ROUND_SOLVED_KEYS = ['mEdge', 'fEdge', 'height', 'length', 'angle'];
+  var ROUND_COUNTS = ['3', '4'];
   var SOLVED_KEYS = ['mSide', 'mEnd', 'fSide', 'fEnd', 'height', 'length', 'result', 'sight', 'rake', 'splay'];
   var COLORS = { ink: '#2a241e', muted: '#655b50', ground: '#eee5d6', rust: '#923f2b', blue: '#315f89', rule: '#d2c1a5' };
 
@@ -49,28 +59,57 @@
     };
   }
 
+  function newRound() {
+    return { count: '3', find: 'angle', known: 'height', dia: '', mEdge: '', fEdge: '', height: '', length: '', thick: '', angle: '' };
+  }
+
   function newChair() {
     return {
-      id: uid(), name: '', tilt: '', tenonDia: '', footDia: '', width: '', depth: '', stretcherDia: '',
+      id: uid(), name: '', shape: 'square', tilt: '', tenonDia: '', footDia: '', width: '', depth: '', stretcherDia: '',
       legs: [newLeg('Front legs', 'front'), newLeg('Back legs', 'back')], stretchers: [],
+      round: newRound(), roundStretchers: [],
     };
   }
 
   function freshState() {
     var c = newChair();
+    c.name = 'Example stool';
+    c.shape = 'round';
+    Object.assign(c.round, { dia: '13', mEdge: '2 1/4', fEdge: '-1/2', height: '18' });
     return { units: 'in', currentId: c.id, chairs: [c] };
   }
 
   function pick(v, allowed, fallback) { return allowed.indexOf(v) >= 0 ? v : fallback; }
 
+  // Only save over the version we read. A damaged collection or a newer
+  // edit in another tab must not be replaced by this tab's copy.
+  var stored;
+  var storageProblem = '';
   function load() {
     try {
-      var raw = JSON.parse(window.localStorage.getItem(STORE_KEY));
-      if (!raw || !Array.isArray(raw.chairs) || !raw.chairs.length) return freshState();
+      stored = window.localStorage.getItem(STORE_KEY);
+      if (stored === null) return freshState();
+      var raw = JSON.parse(stored);
+      if (!raw || !Array.isArray(raw.chairs) || !raw.chairs.length) throw new Error('Invalid projects');
       var chairs = raw.chairs.filter(function (c) { return c && Array.isArray(c.legs); }).map(function (c) {
+        var rd = newRound();
+        if (c.round && typeof c.round === 'object') {
+          rd.count = pick(String(c.round.count), ROUND_COUNTS, '3');
+          rd.find = pick(c.round.find, ['angle', 'foot', 'mortise'], 'angle');
+          rd.known = pick(c.round.known, ['height', 'length'], 'height');
+          ROUND_LENGTH_KEYS.concat(['angle']).forEach(function (k) { rd[k] = c.round[k] == null ? '' : String(c.round[k]); });
+        }
         return {
           id: String(c.id || uid()),
           name: String(c.name || ''),
+          shape: pick(c.shape, ['square', 'round'], 'square'),
+          round: rd,
+          roundStretchers: (Array.isArray(c.roundStretchers) ? c.roundStretchers : []).filter(Boolean).map(function (s) {
+            return {
+              id: String(s.id || uid()), name: String(s.name || ''), step: String(s.step || '1'),
+              height: s.height == null ? '' : String(s.height), legDia: s.legDia == null ? '' : String(s.legDia),
+            };
+          }),
           tilt: c.tilt == null ? '' : String(c.tilt),
           tenonDia: c.tenonDia == null ? '' : String(c.tenonDia),
           footDia: c.footDia == null ? '' : String(c.footDia),
@@ -96,27 +135,40 @@
           }),
         };
       });
-      if (!chairs.length) return freshState();
+      if (chairs.length !== raw.chairs.length) throw new Error('Invalid project');
       var current = chairs.some(function (c) { return c.id === raw.currentId; }) ? raw.currentId : chairs[0].id;
       return { units: pick(raw.units, ['in', 'mm'], 'in'), currentId: current, chairs: chairs };
     } catch (e) {
+      storageProblem = 'Cannot read saved projects. Changes will not be saved. Copy or print your plan.';
       return freshState();
     }
   }
 
   var state = load();
-  var canSave = true;
+
+  function showSaveStatus(message) {
+    var note = document.getElementById('saved-note');
+    note.classList.toggle('problem', !!message);
+    var text = message || (stored === null ? 'Edits save in this browser' : 'Saved in this browser');
+    if (note.textContent !== text) note.textContent = text;
+  }
 
   function save() {
+    document.getElementById('copy-text').hidden = true;
+    document.getElementById('copy-note').textContent = '';
+    if (storageProblem) return;
     try {
-      window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
-      canSave = true;
+      if (window.localStorage.getItem(STORE_KEY) !== stored) {
+        storageProblem = 'Projects changed in another tab. Copy your changes before reloading. Saving is paused.';
+        return showSaveStatus(storageProblem);
+      }
+      var next = JSON.stringify(state);
+      window.localStorage.setItem(STORE_KEY, next);
+      stored = next;
+      showSaveStatus();
     } catch (e) {
-      canSave = false;
+      showSaveStatus('Changes could not be saved. Copy or print your plan.');
     }
-    document.getElementById('saved-note').textContent = canSave
-      ? 'Saved in this browser as you type.'
-      : 'This browser is not letting the page save. Copy or print before you close it.';
   }
 
   function chair() {
@@ -129,6 +181,10 @@
     for (var i = 0; i < legs.length; i += 1) if (legs[i].id === id) return legs[i];
     return null;
   }
+
+  function isRound() { return chair().shape === 'round'; }
+  function round() { return chair().round; }
+  function roundCount() { return parseInt(round().count, 10) || 3; }
 
   // ------------------------------------------------------------- answering --
 
@@ -175,6 +231,40 @@
     SOLVED_KEYS.forEach(function (k) {
       if (was[k] || !isInput(leg, k)) return;
       leg[k] = LENGTH_KEYS.indexOf(k) >= 0 ? M.inputText(before[k], state.units) : M.angleInputText(before[k]);
+    });
+  }
+
+  // The same three, for a round seat.
+  function isRoundInput(key) {
+    var rd = round();
+    switch (key) {
+      case 'mEdge': return rd.find !== 'mortise';
+      case 'fEdge': return rd.find !== 'foot';
+      case 'height': return rd.known === 'height';
+      case 'length': return rd.known === 'length';
+      case 'angle': return rd.find !== 'angle';
+      default: return true;
+    }
+  }
+
+  function solveRound() {
+    var rd = round();
+    var q = { find: rd.find, known: rd.known, count: roundCount(), angle: M.parseAngle(rd.angle) };
+    CHAIR_LENGTH_KEYS.forEach(function (k) { q[k] = flushSize(k); });
+    ROUND_LENGTH_KEYS.forEach(function (k) { q[k] = M.parseLength(rd[k], state.units); });
+    return M.solveRound(q);
+  }
+
+  function setRoundChoice(prop, value) {
+    var rd = round();
+    var before = solveRound();
+    var was = {};
+    ROUND_SOLVED_KEYS.forEach(function (k) { was[k] = isRoundInput(k); });
+    rd[prop] = value;
+    if (!before.ok) return;
+    ROUND_SOLVED_KEYS.forEach(function (k) {
+      if (was[k] || !isRoundInput(k)) return;
+      rd[k] = k === 'angle' ? M.angleInputText(before.angle) : M.inputText(before[k], state.units);
     });
   }
 
@@ -226,6 +316,7 @@
     }
     if (r.missing) return { problem: false, text: 'Still needed: ' + fieldWords(leg, r.missing) + '.' };
     var msgs = {
+      'numeric-range': 'These numbers are too large. Check the measurements and units.',
       'height-zero': 'The height has to be more than zero.',
       'length-zero': 'The leg length has to be more than zero.',
       'too-short': 'That leg is too short to reach. Seen from above the foot is ' + (r.run != null ? len(r.run) : 'some way')
@@ -238,6 +329,41 @@
       'tilt-range': 'The seat tilt has to be less than 45°.',
       'mortise-on-floor': 'With that tilt the seat reaches the floor before it reaches the mortise. Check the height and the tilt.',
       'leg-level': 'With those angles the leg never comes down out of the seat.',
+    };
+    return { problem: true, text: msgs[r.error] || 'These numbers do not make a leg.' };
+  }
+
+  var ROUND_WORDS = {
+    dia: 'the seat diameter', mEdge: 'the mortise from the edge', fEdge: 'the foot from the edge',
+    height: 'the height', length: 'the leg length', thick: 'the seat thickness', angle: 'the angle',
+    tenonDia: 'the tenon diameter', footDia: 'the foot diameter',
+  };
+
+  // Why a round seat's legs have no answer yet, in plain words.
+  function explainRound(r) {
+    var words = function (keys) { return listWords(keys.map(function (k) { return ROUND_WORDS[k]; })); };
+    if (r.unreadable) {
+      return {
+        problem: true,
+        text: 'Cannot read ' + words(r.unreadable) + '. Lengths read like '
+          + (state.units === 'mm' ? '432 or 431.8' : '17 1/2 or 17.5') + ', angles like 12.5.',
+      };
+    }
+    if (r.missing) return { problem: false, text: 'Still needed: ' + words(r.missing) + '.' };
+    var half = r.limit != null ? 'Half the diameter is ' + len(r.limit) + ', so it has to be less than that from the edge.' : '';
+    var msgs = {
+      'numeric-range': 'These numbers are too large. Check the measurements and units.',
+      'height-zero': 'The height has to be more than zero.',
+      'length-zero': 'The leg length has to be more than zero.',
+      'too-short': 'That leg is too short to reach. Seen from above the foot is ' + (r.run != null ? len(r.run) : 'some way')
+        + ' from the mortise, so the leg has to be longer than that.',
+      'angle-range': 'Use an angle greater than −90° and less than 90°.',
+      'thick-negative': 'The seat thickness cannot be a minus number.',
+      'dia-negative': 'The tenon and foot diameters cannot be minus numbers.',
+      'seat-zero': 'The seat diameter has to be more than zero.',
+      'mortise-off': 'That puts the mortise out past the edge of the seat. It is measured in from the edge, toward the centre.',
+      'mortise-centre': 'That puts the mortise at the centre of the seat or past it. ' + half,
+      'foot-centre': 'That puts the feet together in the middle, or past each other. ' + half,
     };
     return { problem: true, text: msgs[r.error] || 'These numbers do not make a leg.' };
   }
@@ -346,7 +472,9 @@
     if (ends) p.push(line(seatR, ty - 10, seatR, ty, COLORS.ink, 1));
     p.push(line(seatL, ty, seatR, ty, COLORS.ink, 3));
     p.push(text(seatL, ty - 15, 'seat', 'start', 'lbl-muted'));
-    if (ends) p.push(text(seatR + 7, ty - 1, (r.edgeName === 'side' ? 'side' : endWord(leg)) + ' edge', 'start', 'lbl-muted'));
+    if (ends) {
+      p.push(text(seatR + 7, ty - 1, r.edgeName === 'rim' ? 'edge' : (r.edgeName === 'side' ? 'side' : endWord(leg)) + ' edge', 'start', 'lbl-muted'));
+    }
     p.push(line(14, fy, W - 14, fy, COLORS.ink, 1.5));
     p.push(text(W - 14, fy + 16, 'floor', 'end', 'lbl-muted'));
     p.push(line(tx, ty, tx, fy, COLORS.muted, 1, '4 4'));
@@ -372,6 +500,77 @@
       + p.join('') + '</svg>';
   }
 
+  function turnText(deg) { return Math.abs(deg - Math.round(deg)) < 1e-9 ? Math.round(deg) + '°' : M.formatAngle(deg); }
+
+  // To scale, looking down on a round seat: every mortise and foot, the circle
+  // the mortises sit on, the sightline through the centre for one leg, and how
+  // far it is from one mortise to the next.
+  function roundPlanSvg(r) {
+    var W = 300, HH = 250, pad = 34;
+    var L = r.layout, n = r.count, R = r.dia / 2;
+    var reach = Math.max(R, L.footRadius, L.mortiseRadius);
+    var s = (Math.min(W, HH) / 2 - pad) / reach;
+    var cx = W / 2, cy = HH / 2 - 4;
+    // Leg 0 points down the page; the rest follow round.
+    var at = function (k, rho) {
+      var t = Math.PI / 2 + 2 * Math.PI * k / n;
+      return [cx + rho * s * Math.cos(t), cy + rho * s * Math.sin(t)];
+    };
+    var p = [];
+    p.push('<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(R * s) + '" fill="' + COLORS.ground + '" stroke="' + COLORS.ink + '" stroke-width="2"/>');
+    p.push('<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(L.mortiseRadius * s) + '" fill="none" stroke="' + COLORS.muted
+      + '" stroke-width="1" stroke-dasharray="2 4"/>');
+    var feet = [];
+    for (var i = 0; i < n; i += 1) feet.push(at(i, L.footRadius).map(f1).join(','));
+    p.push('<polygon points="' + feet.join(' ') + '" fill="none" stroke="' + COLORS.rust + '" stroke-dasharray="5 5" opacity=".6"/>');
+    var far = Math.max(L.mortiseRadius, L.footRadius) * s + 14;
+    p.push(line(cx, cy, cx, cy + far, COLORS.rust, 1, '5 4'));
+    // One mortise to the next, in a straight line.
+    var m0 = at(0, L.mortiseRadius), m1 = at(1, L.mortiseRadius);
+    p.push(line(m0[0], m0[1], m1[0], m1[1], COLORS.blue, 1, '4 4'));
+    var midx = (m0[0] + m1[0]) / 2, midy = (m0[1] + m1[1]) / 2, ml = Math.hypot(midx - cx, midy - cy) || 1;
+    var ox = (midx - cx) / ml, oy = (midy - cy) / ml;
+    p.push(text(midx + ox * 9, midy + oy * 9 + 4, len(L.mortiseChord), anchorFor(ox), 'num'));
+    // The turn from one leg to the next, between the last leg and leg 0.
+    var Ra = 17, ta = Math.PI / 2 - 2 * Math.PI / n, tm = Math.PI / 2 - Math.PI / n;
+    p.push('<path d="M ' + f1(cx + Ra * Math.cos(ta)) + ' ' + f1(cy + Ra * Math.sin(ta)) + ' A ' + Ra + ' ' + Ra + ' 0 0 1 '
+      + f1(cx) + ' ' + f1(cy + Ra) + '" fill="none" stroke="' + COLORS.blue + '" stroke-width="1.5"/>');
+    p.push(text(cx + (Ra + 7) * Math.cos(tm), cy + (Ra + 7) * Math.sin(tm) + 6, turnText(r.between), 'start', 'num'));
+    var legPx = Math.abs(L.footRadius - L.mortiseRadius) * s;
+    for (var k = 0; k < n; k += 1) {
+      var m = at(k, L.mortiseRadius), f = at(k, L.footRadius);
+      if (k > 0) p.push(line(cx, cy, m[0], m[1], COLORS.muted, 1, '2 4'));
+      if (legPx > 0.5) p.push(line(m[0], m[1], f[0], f[1], COLORS.rust, 3));
+    }
+    for (k = 0; k < n; k += 1) {
+      m = at(k, L.mortiseRadius);
+      f = at(k, L.footRadius);
+      p.push('<circle cx="' + f1(m[0]) + '" cy="' + f1(m[1]) + '" r="6" fill="#fff" stroke="' + COLORS.ink + '" stroke-width="1.5"/>');
+      p.push(line(m[0] - 8, m[1], m[0] + 8, m[1], COLORS.ink, 1));
+      p.push(line(m[0], m[1] - 8, m[0], m[1] + 8, COLORS.ink, 1));
+      p.push('<circle cx="' + f1(f[0]) + '" cy="' + f1(f[1]) + '" r="4.5" fill="' + COLORS.rust + '"/>');
+    }
+    p.push(line(cx - 4, cy, cx + 4, cy, COLORS.ink, 1));
+    p.push(line(cx, cy - 4, cx, cy + 4, COLORS.ink, 1));
+    var f0 = at(0, L.footRadius);
+    if (legPx >= 16) {
+      p.push(text(m0[0] + 12, m0[1] + 4, 'mortise', 'start'));
+      p.push(text(f0[0] + 10, f0[1] + 4, 'foot', 'start'));
+    } else {
+      p.push(text(m0[0] + 12, m0[1] + 4, r.plumb ? 'mortise, foot under it' : 'mortise and foot', 'start'));
+    }
+    if (legPx >= 26) {
+      // How far the foot is from the mortise, beside the leg. Where the seat's
+      // rim would run through the number there, it goes below the foot instead.
+      var rimAt = function (dx) { return cy + Math.sqrt(Math.max(0, R * s * R * s - dx * dx)); };
+      var clash = function (base) { return rimAt(9) > base - 11 && rimAt(58) < base + 3; };
+      var beside = (m0[1] + f0[1]) / 2 + 4, below = f0[1] + 16;
+      p.push(text(m0[0] - 9, clash(beside) && !clash(below) ? below : beside, len(r.run), 'end', 'num'));
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + HH + '" role="img" aria-label="The round seat from above, to scale: every mortise and foot, and the line from the centre that each leg leans along">'
+      + p.join('') + '</svg>';
+  }
+
   // ---------------------------------------------------------------- answer --
 
   function place(v, edge, onIt) {
@@ -384,6 +583,95 @@
     var t = M.formatAngle(Math.abs(deg));
     if (t === '0.0°') return null;
     return '<b>' + t + '</b> ' + (deg > 0 ? toward : away);
+  }
+
+  // What going through the seat takes, and what sawing the tenon flush with
+  // the seat and the foot flush with the floor takes.
+  function lengthLines(r) {
+    var h = '';
+    if (r.through != null) {
+      h += '<li>Going through the ' + len(r.thick) + ' seat takes <b>' + len(r.through) + '</b> of leg.</li>';
+    }
+    if (r.rough != null) {
+      var cuts = [];
+      if (r.trimTenon > 1e-9) cuts.push('<b>' + lenUp(r.trimTenon) + '</b> off the ' + len(r.tenonDia) + ' tenon');
+      if (r.trimFoot > 1e-9) cuts.push('<b>' + lenUp(r.trimFoot) + '</b> off the ' + len(r.footDia) + ' foot');
+      if (cuts.length) {
+        h += '<li>Cutting flush takes at least ' + cuts.join(' and ') + (r.roughThrough == null
+          ? ', so start with a leg at least <b>' + lenUp(r.rough) + '</b> long.'
+          : '. Start with a leg at least <b>' + lenUp(r.rough) + '</b> long with the mark on top of the seat, or <b>'
+            + lenUp(r.roughThrough) + '</b> with it underneath.') + '</li>';
+      }
+    }
+    return h;
+  }
+
+  function countWord(n) { return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n] || String(n); }
+
+  // Where a mortise or a foot is against the rim of a round seat, in words.
+  function rimWords(v, onIt, bold) {
+    var t = M.formatLength(Math.abs(v), state.units);
+    if (t === '0') return onIt + ' the edge of the seat';
+    var n = t + ' ' + unitWord();
+    return (bold ? '<b>' + n + '</b>' : n) + (v < 0 ? ' out past the edge of the seat' : ' from the edge of the seat');
+  }
+
+  function roundAnswerHtml(r) {
+    if (!r.ok) {
+      var why = explainRound(r);
+      return '<p class="waiting' + (why.problem ? ' problem' : '') + '">' + why.text + '</p>';
+    }
+    var rd = round(), n = r.count, L = r.layout;
+    var outward = r.angle > 0;
+    function stat(value, label) {
+      return '<div class="stat"><b>' + value + '</b><span>' + label + '</span></div>';
+    }
+    function reading(label, value) {
+      return '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+    }
+    var h = '<div class="stats">'
+      + (rd.find === 'angle' ? stat(M.formatAngle(r.result), 'Off square')
+        : rd.find === 'foot' ? stat(len(r.fEdge), 'Foot from rim') : stat(len(r.mEdge), 'Mortise from rim'))
+      + (rd.known === 'height' ? stat(len(r.length), 'Mark to floor') : stat(len(r.height), 'Height to mark'))
+      + stat(lenUp(r.rough), 'Min. blank · top')
+      + '</div>';
+    h += '<div class="round-detail">';
+    if (r.roughThrough != null) {
+      h += '<p class="reading">Marking underneath? Start with at least <b>' + lenUp(r.roughThrough)
+        + '</b> per leg, including <b>' + len(r.through) + '</b> through the seat.</p>';
+    } else {
+      h += '<p class="hint">The minimum blank assumes a mark on top. For an underside mark, enter seat thickness.</p>';
+    }
+    if (rd.find === 'foot') h += '<p class="reading">Each foot lands ' + rimWords(r.fEdge, 'straight under', true) + '.</p>';
+    if (rd.find === 'mortise') h += '<p class="reading">Mark each mortise ' + rimWords(r.mEdge, 'on', true) + ', toward the centre.</p>';
+    if (rd.known === 'length') h += '<p class="reading">The seat sits <b>' + len(r.height) + '</b> off the floor at the mark.</p>';
+    h += '<p class="reading">' + (r.plumb ? 'The legs are plumb. Bore square to the seat.'
+      : 'Sight from the seat centre through each mortise. Each foot lands <b>' + len(r.run)
+      + (outward ? ' outward' : ' inward') + '</b> from its mortise.') + '</p>';
+    h += '<div class="pics">'
+      + (L ? '<figure>' + roundPlanSvg(r) + '<figcaption>Plan · dashed lines join the feet</figcaption></figure>' : '')
+      + '<figure>' + sideSvg(null, r) + '<figcaption>Side view · square to the sightline</figcaption></figure></div>';
+    h += '<div class="eyebrow">Layout · ' + n + ' legs at ' + turnText(r.between) + '</div>';
+    if (L) {
+      h += '<dl class="readings">'
+        + reading('Mortise circle radius', len(L.mortiseRadius))
+        + reading('Mortise to mortise', len(L.mortiseChord))
+        + reading('Foot circle radius', len(L.footRadius))
+        + reading('Foot to foot', len(L.footChord)) + '</dl>';
+      h += '<p class="reading">' + (n === 3
+        ? 'Set dividers to the mortise circle radius. Step around the circle six times and mark every other point.'
+        : 'Draw two lines square to each other through the centre. Mark the four points where they cross the mortise circle.') + '</p>';
+      h += '<p class="reading">' + (M.formatLength(Math.abs(L.overhang), state.units) === '0'
+        ? 'Midway between feet, the seat edge is nearly on the foot centre line.'
+        : 'Midway between feet, the seat edge is <b>' + len(Math.abs(L.overhang)) + '</b>'
+          + (L.overhang > 0 ? ' beyond' : ' inside') + ' the line joining the foot centres.') + '</p>';
+    } else {
+      h += '<p class="reading">Enter the seat diameter to see the plan and spacing.</p>';
+    }
+    h += '<div class="eyebrow">Flush cuts</div><p class="reading">Allow <b>' + lenUp(r.trimTenon)
+      + '</b> at the tenon and <b>' + lenUp(r.trimFoot) + '</b> at the foot. '
+      + 'The minimum blank includes both cuts before rounding. Leave extra for fitting.</p></div>';
+    return h;
   }
 
   function answerHtml(leg, r) {
@@ -435,21 +723,7 @@
       h += '<li>Mark the mortise ' + place(r.mSide, 'side', 'on') + ' and ' + place(r.mEnd, e, 'on') + '.</li>';
     }
     if (leg.known === 'length') h += '<li>The seat sits <b>' + len(r.height) + '</b> off the floor at the ' + e + ' edge.</li>';
-    if (r.through != null) {
-      h += '<li>Going through the ' + len(r.thick) + ' seat takes <b>' + len(r.through) + '</b> of leg.</li>';
-    }
-    if (r.rough != null) {
-      // Sawing the tenon flush with the seat and the foot flush with the floor.
-      var cuts = [];
-      if (r.trimTenon > 1e-9) cuts.push('<b>' + lenUp(r.trimTenon) + '</b> off the ' + len(r.tenonDia) + ' tenon');
-      if (r.trimFoot > 1e-9) cuts.push('<b>' + lenUp(r.trimFoot) + '</b> off the ' + len(r.footDia) + ' foot');
-      if (cuts.length) {
-        h += '<li>Cutting flush takes at least ' + cuts.join(' and ') + (r.roughThrough == null
-          ? ', so start with a leg at least <b>' + lenUp(r.rough) + '</b> long.'
-          : '. Start with a leg at least <b>' + lenUp(r.rough) + '</b> long with the mark on top of the seat, or <b>'
-            + lenUp(r.roughThrough) + '</b> with it underneath.') + '</li>';
-      }
-    }
+    h += lengthLines(r);
     h += '</ul><div class="pics">'
       + '<figure>' + planSvg(leg, r) + '<figcaption>From above, to scale</figcaption></figure>'
       + '<figure>' + sideSvg(leg, r) + '<figcaption>' + (tilt ? 'Square to the leg (the tilt is not drawn)' : 'Square to the sightline')
@@ -473,17 +747,20 @@
     return n;
   }
 
-  function seg(name, options, current, prop) {
+  function seg(name, options, current, prop, attr) {
     var box = el('div', { class: 'seg', role: 'radiogroup' });
     options.forEach(function (o) {
       var id = name + '-' + o[0];
-      box.appendChild(el('input', { type: 'radio', name: name, id: id, value: o[0], checked: o[0] === current, 'data-set': prop }));
+      var radio = { type: 'radio', name: name, id: id, value: o[0], checked: o[0] === current };
+      radio[attr || 'data-set'] = prop;
+      box.appendChild(el('input', radio));
       box.appendChild(el('label', { for: id, text: o[1] }));
     });
     return box;
   }
 
   function choice(label, control) {
+    control.setAttribute('aria-label', label);
     return el('div', { class: 'choice' }, [el('span', { text: label }), control]);
   }
 
@@ -587,8 +864,8 @@
       el('button', { class: 'btn', type: 'button', 'data-act': 'dup', text: 'Duplicate' }),
       el('button', { class: 'btn quiet', type: 'button', 'data-act': 'remove', text: 'Remove' }),
     ]));
-    card.appendChild(choice('Work out', seg(leg.id + '-find', [
-      ['angle', 'the angles'], ['foot', 'where the foot lands'], ['mortise', 'where the mortise goes'],
+    card.appendChild(choice('Find', seg(leg.id + '-find', [
+      ['angle', 'Angles'], ['foot', 'Foot position'], ['mortise', 'Mortise'],
     ], leg.find, 'find')));
 
     var form = el('div', { class: 'form' });
@@ -667,6 +944,169 @@
     card.querySelector('.answer').innerHTML = answerHtml(leg, r);
   }
 
+  // ------------------------------------------------------------ round seat --
+
+  // A typing box for a round seat, or the same box worked out for you.
+  function roundControl(key, label, placeholder) {
+    var id = 'round-' + key;
+    if (!isRoundInput(key)) return el('output', { id: id, 'data-out': key, text: '—', 'aria-label': label, title: label });
+    return el('input', {
+      type: 'text', id: id, value: round()[key], 'data-rkey': key, autocomplete: 'off', spellcheck: 'false',
+      placeholder: placeholder, 'aria-label': label, title: label,
+    });
+  }
+
+  function roundField(key, label) {
+    var c = roundControl(key, label, key === 'angle' ? '°' : unitWord());
+    c.removeAttribute('aria-label');
+    c.removeAttribute('title');
+    return el('div', { class: 'field' }, [el('label', { for: 'round-' + key, text: label }), c]);
+  }
+
+  // A round seat from above with the typing boxes on it. Not to scale: the
+  // boxes stay put while you type. Laid out on a 400 x 360 sheet that keeps
+  // its shape, so the circle stays round; across and down are percentages.
+  // One leg points down the page and carries the boxes; the rest are drawn
+  // to show they are the same leg again.
+  var ROUND_SHEET = { w: 400, h: 360, cx: 200, cy: 204, r: 130, m: 78, f: 30, top: 28 };
+
+  function roundBirdsEye() {
+    var S = ROUND_SHEET, n = roundCount();
+    var px = function (x) { return (x / S.w * 100).toFixed(2) + '%'; };
+    var py = function (y) { return (y / S.h * 100).toFixed(2) + '%'; };
+    var ns = ' vector-effect="non-scaling-stroke"';
+    var rim = S.cy + S.r, my = rim - S.m, fy = rim - S.f;
+    var p = [];
+    p.push('<circle cx="' + S.cx + '" cy="' + S.cy + '" r="' + S.r + '" fill="' + COLORS.ground + '" stroke="' + COLORS.ink + '" stroke-width="2.5"' + ns + '/>');
+    // The seat, right across, above the circle.
+    p.push(line(S.cx - S.r, S.top, S.cx + S.r, S.top, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx - S.r, S.top - 8, S.cx - S.r, S.cy, COLORS.muted, 1, '2 4', ns));
+    p.push(line(S.cx + S.r, S.top - 8, S.cx + S.r, S.cy, COLORS.muted, 1, '2 4', ns));
+    // The other legs.
+    for (var k = 1; k < n; k += 1) {
+      var t = Math.PI / 2 + 2 * Math.PI * k / n, c = Math.cos(t), sn = Math.sin(t);
+      p.push(line(S.cx, S.cy, S.cx + (S.r - S.m) * c, S.cy + (S.r - S.m) * sn, COLORS.muted, 1, '2 4', ns));
+      p.push(line(S.cx + (S.r - S.m) * c, S.cy + (S.r - S.m) * sn, S.cx + (S.r - S.f) * c, S.cy + (S.r - S.f) * sn, COLORS.rust, 2, '6 5', ns));
+      p.push('<circle cx="' + f1(S.cx + (S.r - S.m) * c) + '" cy="' + f1(S.cy + (S.r - S.m) * sn) + '" r="6" fill="#fff" stroke="' + COLORS.muted + '" stroke-width="1.5"' + ns + '/>');
+      p.push('<circle cx="' + f1(S.cx + (S.r - S.f) * c) + '" cy="' + f1(S.cy + (S.r - S.f) * sn) + '" r="4.5" fill="' + COLORS.rust + '" fill-opacity="0.55"/>');
+    }
+    // The turn from the last leg round to this one.
+    var Ra = 20, ta = Math.PI / 2 - 2 * Math.PI / n;
+    p.push('<path d="M ' + f1(S.cx + Ra * Math.cos(ta)) + ' ' + f1(S.cy + Ra * Math.sin(ta)) + ' A ' + Ra + ' ' + Ra + ' 0 0 1 '
+      + S.cx + ' ' + (S.cy + Ra) + '" fill="none" stroke="' + COLORS.blue + '" stroke-width="1.5"' + ns + '/>');
+    // This leg: the line from the centre to the rim, and from the rim in to
+    // the mortise (on the left) and to the foot (on the right).
+    p.push(line(S.cx, S.cy, S.cx, rim, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx - 4, S.cy, S.cx + 4, S.cy, COLORS.ink, 1, null, ns));
+    p.push(line(S.cx - 16, rim, S.cx + 16, rim, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx - 16, my, S.cx, my, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx - 8, my, S.cx - 8, rim, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx, fy, S.cx + 16, fy, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx + 8, fy, S.cx + 8, rim, COLORS.muted, 1, null, ns));
+    p.push(line(S.cx, my, S.cx, fy, COLORS.rust, 2, '6 5', ns));
+    var box = el('div', { class: 'plan round' });
+    box.innerHTML = '<svg viewBox="0 0 ' + S.w + ' ' + S.h + '" aria-hidden="true">' + p.join('') + '</svg>';
+
+    var put = function (node, x, y) {
+      node.style.left = px(x);
+      node.style.top = py(y);
+      box.appendChild(node);
+      return node;
+    };
+    put(el('span', { class: 'tag vmid', text: turnText(360 / n) + ' apart' }), S.cx + 26, S.cy + 32);
+    put(el('span', { class: 'pt mortise' }), S.cx, my);
+    put(el('span', { class: 'pt foot' }), S.cx, fy);
+    var u = unitWord();
+    var boxed = function (cls, cap, capCls, key, label, placeholder) {
+      return el('div', { class: 'pbox ' + cls }, [el('span', { class: 'cap ' + capCls, text: cap }), roundControl(key, label, placeholder)]);
+    };
+    put(boxed('', 'Seat diameter', 'below', 'dia', 'Seat diameter, right across', '↔ ' + u), S.cx, S.top);
+    put(boxed('right', 'Mortise', '', 'mEdge', 'Mortise, from the edge toward the centre', '↕ ' + u), S.cx - 16, (my + rim) / 2);
+    put(boxed('left', 'Foot', '', 'fEdge', 'Foot, from the edge toward the centre', '↕ ' + u), S.cx + 16, (fy + rim) / 2);
+    return box;
+  }
+
+  function buildRoundCard() {
+    var rd = round();
+    var all = { id: 'round' }; // stands in for a leg where a box only needs an id
+    var card = el('section', { class: 'card', 'data-round': '1' });
+    card.appendChild(el('div', { class: 'round-head' }, [
+      el('h2', { class: 'leg-title', text: roundName() }),
+      choice('Leg count', seg('round-count', [['3', '3 legs'], ['4', '4 legs']], rd.count, 'count', 'data-rset')),
+      choice('Find', seg('round-find', [
+        ['angle', 'Angle'], ['foot', 'Foot position'], ['mortise', 'Mortise'],
+      ], rd.find, 'find', 'data-rset')),
+    ]));
+
+    var form = el('div', { class: 'form' });
+    var planKids = [roundBirdsEye()];
+    planKids.push(el('div', { class: 'under-line' }, [
+      rd.find !== 'foot' ? el('button', { class: 'btn', type: 'button', 'data-act': 'under', text: 'Foot at edge' }) : null,
+      el('span', { text: 'Measure in from the rim. Use 0 at the rim or a minus sign outside it.' }),
+    ]));
+    planKids.push(el('p', { class: 'hint', text: 'Diameter is optional for angles. Enter fractions like 2 1/4 or 2¼.' }));
+    form.appendChild(group('Seat from above', 'sketch only', planKids));
+
+    form.appendChild(group('Measurements', null, [
+      choice('I know', seg('round-known', [['height', 'Height'], ['length', 'Leg length']], rd.known, 'known', 'data-rset')),
+      el('div', { class: 'fields' }, [
+        roundField('height', 'Height to mark'),
+        roundField('length', 'Leg length to mark'),
+        roundField('angle', 'Angle off square'),
+        roundField('thick', 'Seat thickness (optional)'),
+      ]),
+      rd.find === 'angle' ? null : el('p', { class: 'hint', text: 'Positive angles lean out. Negative angles lean in.' }),
+      el('p', { class: 'hint', text: 'Measure from the floor to the mortise mark. Height is vertical, length follows the leg.' }),
+    ]));
+
+    form.appendChild(el('details', { class: 'cut-settings' }, [
+      el('summary', { text: 'Tenon and foot diameters' }),
+      el('div', { class: 'fields' }, [
+        chairField(all, 'tenonDia', 'Tenon diameter', len(flushDefault('tenonDia'))),
+        chairField(all, 'footDia', 'Foot diameter', len(flushDefault('footDia'))),
+      ]),
+      el('p', { class: 'hint', text: 'Leave blank to use a ' + len(flushDefault('tenonDia')) + ' tenon and a '
+        + len(flushDefault('footDia')) + ' foot. Both seat shapes share these sizes.' }),
+    ]));
+    form.appendChild(el('div', { id: 'round-feedback', class: 'sr-only', role: 'status' }));
+    card.appendChild(el('div', { class: 'card-body' }, [form, el('div', { class: 'answer', id: 'round-results' })]));
+    refreshRoundCard(card);
+    return card;
+  }
+
+  function refreshRoundCard(card) {
+    var r = solveRound();
+    Array.prototype.forEach.call(card.querySelectorAll('output[data-out]'), function (o) {
+      var key = o.getAttribute('data-out');
+      o.textContent = !r.ok ? '—' : key === 'angle' ? M.formatAngle(r.angle) : len(r[key]);
+    });
+    var rd = round();
+    var fields = {
+      'height-zero': ['height'], 'length-zero': ['length'], 'seat-zero': ['dia'], 'too-short': ['length'],
+      'thick-negative': ['thick'], 'angle-range': ['angle'], 'dia-negative': CHAIR_LENGTH_KEYS.filter(function (k) { return flushSize(k) < 0; }),
+      'mortise-off': rd.find === 'mortise' ? ['angle', 'fEdge'] : ['mEdge'],
+      'mortise-centre': rd.find === 'mortise' ? ['dia', 'angle'] : ['dia', 'mEdge'],
+      'foot-centre': rd.find === 'foot' ? ['dia', 'angle'] : ['dia', 'fEdge'],
+    };
+    var bad = r.unreadable || fields[r.error] || [];
+    Array.prototype.forEach.call(card.querySelectorAll('input[data-rkey], input[data-chair-key]'), function (i) {
+      var isBad = bad.indexOf(i.getAttribute('data-rkey') || i.getAttribute('data-chair-key')) >= 0;
+      i.classList.toggle('bad', isBad);
+      if (isBad) {
+        i.setAttribute('aria-invalid', 'true');
+        i.setAttribute('aria-describedby', 'round-feedback');
+        if (i.closest('details')) i.closest('details').open = true;
+      } else {
+        i.removeAttribute('aria-invalid');
+        i.removeAttribute('aria-describedby');
+      }
+    });
+    var feedback = card.querySelector('#round-feedback');
+    feedback.textContent = r.ok ? M.formatAngle(r.result) + ' off square. Leg length ' + len(r.length) + '.'
+      : explainRound(r).text;
+    card.querySelector('.answer').innerHTML = roundAnswerHtml(r);
+  }
+
   // ------------------------------------------------------------ stretchers --
 
   // Leg names are typed by the person, so they are made safe before they go
@@ -677,8 +1117,29 @@
 
   function legLabel(leg) { return leg.name || 'Leg ' + (chair().legs.indexOf(leg) + 1); }
 
+  // The stretchers of the shape in use: a round seat keeps its own list.
+  function stretchers() { return isRound() ? chair().roundStretchers : chair().stretchers; }
+
+  // On a round seat a stretcher names how many legs round its second leg is:
+  // 1 is the next leg, and with an even number of legs half-way round is the
+  // leg opposite.
+  function roundSteps() {
+    var out = [];
+    for (var i = 1; i <= roundCount() / 2; i += 1) out.push(i);
+    return out;
+  }
+  function stepOf(st) {
+    var v = parseInt(st.step, 10);
+    return roundSteps().indexOf(v) >= 0 ? v : 1;
+  }
+  function stepWords(step) {
+    var n = roundCount();
+    if (n % 2 === 0 && step === n / 2) return 'two legs opposite each other';
+    return step === 1 ? 'two legs next to each other' : 'two legs ' + step + ' apart';
+  }
+
   function stretcherById(id) {
-    var list = chair().stretchers;
+    var list = stretchers();
     for (var i = 0; i < list.length; i += 1) if (list[i].id === id) return list[i];
     return null;
   }
@@ -686,6 +1147,11 @@
   // A new stretcher starts on a pair of legs that has none yet: front to back
   // along a side first, then each pair of legs side to side.
   function newStretcher() {
+    if (isRound()) {
+      var taken = chair().roundStretchers.map(stepOf);
+      var free = roundSteps().filter(function (v) { return taken.indexOf(v) < 0; });
+      return { id: uid(), name: '', step: String(free.length ? free[0] : 1), height: '', legDia: '' };
+    }
     var legs = chair().legs;
     var tag = function (a, b, across) { return [a, b].sort().join('|') + '|' + (across ? 1 : 0); };
     var used = {};
@@ -733,6 +1199,7 @@
   }
 
   function autoName(st) {
+    if (isRound()) return roundSteps().length > 1 ? 'Between ' + stepWords(stepOf(st)) : 'Between two legs';
     var pair = stretcherLegs(st);
     if (!pair) return 'Stretcher';
     if (pair.a === pair.b) return 'Between the ' + legLabel(pair.a);
@@ -746,6 +1213,16 @@
   }
 
   function solveStretcher(st) {
+    if (isRound()) {
+      var legs = solveRound();
+      if (!legs.ok) return { ok: false, unsolved: [], round: true };
+      return M.solveRoundStretcher({
+        leg: legs, step: stepOf(st),
+        height: M.parseLength(st.height, state.units),
+        stretcherDia: typedOrUsual(chair().stretcherDia, 'stretcherDia'),
+        legDia: typedOrUsual(st.legDia, 'legDia'),
+      });
+    }
     var pair = stretcherLegs(st);
     if (!pair) return { ok: false, pick: true };
     var ra = solve(pair.a);
@@ -767,7 +1244,7 @@
   }
 
   var STRETCH_WORDS = {
-    height: 'the height off the floor', width: 'the seat width', depth: 'the seat depth',
+    height: 'the height off the floor', width: 'the seat width', depth: 'the seat depth', dia: 'the seat diameter',
     stretcherDia: 'the stretcher tenon diameter', legDia: 'the leg thickness',
   };
 
@@ -775,6 +1252,7 @@
   function explainStretcher(r) {
     var words = function (keys) { return listWords(keys.map(function (k) { return STRETCH_WORDS[k]; })); };
     if (r.pick) return { problem: false, text: 'Pick the two legs this stretcher runs between.' };
+    if (r.unsolved && r.round) return { problem: false, text: 'Finish the legs above first. A stretcher needs them worked out.' };
     if (r.unsolved) {
       return {
         problem: false,
@@ -787,6 +1265,7 @@
     }
     if (r.missing) return { problem: false, text: 'Still needed: ' + words(r.missing) + '.' };
     var msgs = {
+      'numeric-range': 'These numbers are too large. Check the measurements and units.',
       'stretcher-low': 'The height off the floor has to be more than zero.',
       'stretcher-high': 'That is as high as the seat. At these legs the mortise is ' + (r.limit != null ? len(r.limit) : 'so far')
         + ' off the floor, so the stretcher has to be lower than that.',
@@ -846,9 +1325,9 @@
       var why = explainStretcher(r);
       return '<p class="waiting' + (why.problem ? ' problem' : '') + '">' + why.text + '</p>';
     }
-    var pair = stretcherLegs(st);
-    var twin = pair.a === pair.b;
-    var na = esc(legLabel(pair.a)), nb = esc(legLabel(pair.b));
+    var pair = isRound() ? null : stretcherLegs(st);
+    var twin = !pair || pair.a === pair.b;
+    var na = pair ? esc(legLabel(pair.a)) : '', nb = pair ? esc(legLabel(pair.b)) : '';
     var h = '<div class="stats lead">'
       + '<div class="stat"><b>' + lenUp(r.length) + '</b><span>stretcher, at least</span></div>'
       + '<div class="stat"><b>' + len(r.between) + '</b><span>between the leg centres</span></div>'
@@ -876,18 +1355,30 @@
   }
 
   function buildStretcherCard(st) {
-    var pair = stretcherLegs(st);
+    var roundSeat = isRound();
+    var pair = roundSeat ? null : stretcherLegs(st);
     var card = el('section', { class: 'card', 'data-id': st.id });
     card.appendChild(el('div', { class: 'card-head' }, [
       el('input', { type: 'text', class: 'leg-name', value: st.name, placeholder: autoName(st), 'aria-label': 'Stretcher name', 'data-skey': 'name' }),
       el('button', { class: 'btn quiet', type: 'button', 'data-act': 'remove', text: 'Remove' }),
     ]));
 
-    var pick = el('select', { 'data-sset': 'pair', 'aria-label': 'Which legs the stretcher runs between' },
-      (pair ? [] : [el('option', { value: '', text: 'pick the legs' })]).concat(stretcherChoices().map(function (c) {
-        return el('option', { value: c.value, text: c.text });
-      })));
-    pick.value = pair ? pairValue(pair.a, pair.b, pair.across) : '';
+    var pick;
+    if (!roundSeat) {
+      pick = el('select', { 'data-sset': 'pair', 'aria-label': 'Which legs the stretcher runs between' },
+        (pair ? [] : [el('option', { value: '', text: 'pick the legs' })]).concat(stretcherChoices().map(function (c) {
+          return el('option', { value: c.value, text: c.text });
+        })));
+      pick.value = pair ? pairValue(pair.a, pair.b, pair.across) : '';
+    } else if (roundSteps().length > 1) {
+      pick = el('select', { 'data-sset': 'step', 'aria-label': 'Which legs the stretcher runs between' }, roundSteps().map(function (v) {
+        return el('option', { value: String(v), text: stepWords(v) });
+      }));
+      pick.value = String(stepOf(st));
+    } else {
+      // Three legs: any two are the same pair.
+      pick = el('b', { text: 'any two of the ' + countWord(roundCount()) + ' legs' });
+    }
 
     var boxes = [
       stretchBox(st, 'height', 'Height off the floor, to the centre of the stretcher', unitWord()),
@@ -902,7 +1393,8 @@
       el('div', { class: 'fields' }, boxes),
       el('p', {
         class: 'hint',
-        text: 'The stretcher runs level, with its centre at that height on both legs. Measure the leg where the stretcher crosses it. Empty boxes use a leg '
+        text: (roundSeat && !M.parseLength(round().dia, state.units) ? 'This needs the seat diameter, in the legs above. ' : '')
+          + 'The stretcher runs level, with its centre at that height on both legs. Measure the leg where the stretcher crosses it. Empty boxes use a leg '
           + len(stretchDefault('legDia')) + ' thick and a ' + len(stretchDefault('stretcherDia')) + ' tenon.',
       }),
     ])]);
@@ -927,14 +1419,14 @@
   function renderStretchers() {
     var box = document.getElementById('stretchers');
     box.textContent = '';
-    chair().stretchers.forEach(function (st) { box.appendChild(buildStretcherCard(st)); });
+    stretchers().forEach(function (st) { box.appendChild(buildStretcherCard(st)); });
   }
 
   var STRETCH_HEAD = ['Stretcher', 'Height off the floor', 'Between the leg centres', 'Between the legs, face to face',
     'Leg thickness there', 'Off square to the legs', 'Stretcher at least'];
 
   function stretcherRows() {
-    return chair().stretchers.map(function (st) {
+    return stretchers().map(function (st) {
       var r = solveStretcher(st);
       var name = st.name ? st.name + ' (' + autoName(st) + ')' : autoName(st);
       if (!r.ok) return { name: name, cells: null };
@@ -957,15 +1449,42 @@
   function summaryRows() {
     return chair().legs.map(function (leg) {
       var r = solve(leg);
-      var name = leg.name || 'Leg';
+      var name = legLabel(leg);
       if (!r.ok) return { name: name, end: endWord(leg), cells: null };
       return {
         name: name,
         end: endWord(leg),
+        hasThickness: r.roughThrough != null,
         cells: [len(r.mSide), len(r.mEnd), len(r.fSide), len(r.fEnd), len(r.height),
-          M.formatAngle(r.result), r.plumb ? '—' : M.formatAngle(r.sight), M.formatAngle(r.rake), M.formatAngle(r.splay), len(r.length), lenUp(r.rough)],
+          M.formatAngle(r.result), r.plumb ? '—' : M.formatAngle(r.sight), M.formatAngle(r.rake), M.formatAngle(r.splay), len(r.length), blankCell(r)],
       };
     });
+  }
+
+  var ROUND_SUMMARY_HEAD = ['Legs', 'Seat diameter', 'Mortise from the edge', 'Foot from the edge', 'Height', 'Resultant', 'Sightline',
+    'Mortise circle radius', 'Mortise to mortise', 'Leg length', 'Leg plus flush cuts'];
+
+  function roundName() { return 'All ' + countWord(roundCount()) + ' legs'; }
+
+  function blankCell(r) {
+    return r.roughThrough == null ? lenUp(r.rough)
+      : lenUp(r.rough) + ' top / ' + lenUp(r.roughThrough) + ' underside';
+  }
+
+  function roundSummaryRows() {
+    var r = solveRound();
+    if (!r.ok) return [{ name: roundName(), cells: null }];
+    var L = r.layout;
+    return [{
+      name: roundName(),
+      cells: [L ? len(r.dia) : '—', len(r.mEdge), len(r.fEdge), len(r.height), M.formatAngle(r.result) + (r.plumb ? '' : r.angle < 0 ? ' inward' : ' outward'), r.plumb ? '—' : 'through the centre',
+        L ? len(L.mortiseRadius) : '—', L ? len(L.mortiseChord) : '—', len(r.length), blankCell(r)],
+    }];
+  }
+
+  function roundLine() {
+    var n = roundCount();
+    return 'Round seat, ' + countWord(n) + ' legs ' + turnText(360 / n) + ' apart. The seat is level and the angle is read against it.';
   }
 
   function tiltLine() {
@@ -982,22 +1501,26 @@
   }
 
   function refreshSummary() {
+    var roundSeat = isRound();
+    var head = roundSeat ? ROUND_SUMMARY_HEAD : SUMMARY_HEAD;
+    var firstNum = head.indexOf('Resultant') - 1; // the worked-out columns are set in bold
     var table = document.getElementById('summary-table');
+    table.classList.toggle('round-table', roundSeat);
     table.textContent = '';
-    table.appendChild(el('tr', {}, SUMMARY_HEAD.map(function (hd) { return el('th', { text: hd, scope: 'col' }); })));
-    summaryRows().forEach(function (row) {
+    table.appendChild(el('tr', {}, head.map(function (hd) { return el('th', { text: hd, scope: 'col' }); })));
+    (roundSeat ? roundSummaryRows() : summaryRows()).forEach(function (row) {
       var tr = el('tr', {}, [el('td', { text: row.name })]);
       if (row.cells) {
         row.cells.forEach(function (c, i) {
-          var shownText = END_COLUMNS.indexOf(i) >= 0 ? c + ' (' + row.end + ')' : c;
-          tr.appendChild(el('td', { text: shownText, class: i >= 5 ? 'num' : null }));
+          var shownText = !roundSeat && END_COLUMNS.indexOf(i) >= 0 ? c + ' (' + row.end + ')' : c;
+          tr.appendChild(el('td', { text: shownText, 'data-label': head[i + 1], class: i >= firstNum ? 'num' : null }));
         });
       } else {
-        tr.appendChild(el('td', { text: 'not worked out yet', colspan: String(SUMMARY_HEAD.length - 1) }));
+        tr.appendChild(el('td', { text: 'not worked out yet', colspan: String(head.length - 1) }));
       }
       table.appendChild(tr);
     });
-    document.getElementById('summary-note').textContent = (tiltLine() + ' ' + flushLine()).trim();
+    document.getElementById('summary-note').textContent = ((roundSeat ? roundLine() : tiltLine()) + ' ' + flushLine()).trim();
 
     // The stretchers get a table of their own under the legs, when there are any.
     var rows = stretcherRows();
@@ -1022,21 +1545,44 @@
   }
 
   function summaryText() {
-    var lines = [chair().name || 'Leg calculator', tiltLine()];
+    var roundSeat = isRound();
+    var lines = [chair().name || 'The Legulator', roundSeat ? roundLine() : tiltLine()];
     if (flushLine()) lines.push(flushLine());
-    summaryRows().forEach(function (row) {
-      if (!row.cells) { lines.push(row.name + ': not worked out yet'); return; }
+    if (roundSeat) {
+      var r = solveRound();
+      if (!r.ok) {
+        lines.push(roundName() + ' — not worked out yet');
+      } else {
+        lines.push('Mark the mortises ' + rimWords(r.mEdge, 'on', false) + '. The feet land '
+          + rimWords(r.fEdge, 'straight under', false) + '.');
+        lines.push((r.plumb ? 'Bore square to the seat.'
+          : 'Bore at ' + M.formatAngle(r.result) + ' off square, feet leaning ' + (r.angle < 0 ? 'inward' : 'outward')
+            + ' along the line through the seat centre and mortise.')
+          + ' Height to mark ' + len(r.height) + '. Leg length from mark to floor ' + len(r.length) + '.');
+        lines.push('Minimum blank with flush cuts (top mark) ' + lenUp(r.rough)
+          + (r.roughThrough == null ? '. Enter seat thickness for an underside mark.'
+            : '. Underside mark on a ' + len(r.thick) + ' seat requires at least ' + lenUp(r.roughThrough) + '.')
+          + ' Allow ' + lenUp(r.trimTenon) + ' at the tenon and ' + lenUp(r.trimFoot) + ' at the foot. Leave extra for fitting.');
+        if (r.layout) {
+          lines.push('Seat diameter ' + len(r.dia) + '. Mortise circle radius ' + len(r.layout.mortiseRadius)
+            + '. Mortise to mortise ' + len(r.layout.mortiseChord) + '. Foot circle radius ' + len(r.layout.footRadius)
+            + '. Foot to foot ' + len(r.layout.footChord) + '.');
+        }
+      }
+    }
+    (roundSeat ? [] : summaryRows()).forEach(function (row) {
+      if (!row.cells) { lines.push(row.name + ' — not worked out yet'); return; }
       var c = row.cells;
-      lines.push(row.name + ': mortise ' + c[0] + ' from the side, ' + c[1] + ' from the ' + row.end + '; foot ' + c[2]
-        + ' from the side, ' + c[3] + ' from the ' + row.end + '; height ' + c[4] + ' at the ' + row.end + ' edge; resultant ' + c[5]
-        + ', sightline ' + c[6] + ', rake ' + c[7] + ', splay ' + c[8] + '; leg ' + c[9] + ' mark to floor, at least ' + c[10] + ' with the flush cuts.');
+      lines.push(row.name + ' — mortise ' + c[0] + ' from the side, ' + c[1] + ' from the ' + row.end + '. Foot ' + c[2]
+        + ' from the side, ' + c[3] + ' from the ' + row.end + '. Height ' + c[4] + ' at the ' + row.end + ' edge. Resultant ' + c[5]
+        + ', sightline ' + c[6] + ', rake ' + c[7] + ', splay ' + c[8] + '. Leg ' + c[9] + ' mark to floor. Minimum blank with flush cuts ' + c[10] + (row.hasThickness ? '.' : ' (top mark).'));
     });
     stretcherRows().forEach(function (row, i) {
       if (i === 0) lines.push(stretcherLine());
-      if (!row.cells) { lines.push(row.name + ': not worked out yet'); return; }
+      if (!row.cells) { lines.push(row.name + ' — not worked out yet'); return; }
       var s = row.cells;
-      lines.push(row.name + ': ' + s[0] + ' off the floor; ' + s[1] + ' between the leg centres, ' + s[2] + ' between the legs face to face; through legs '
-        + s[3] + ' thick, ' + s[4] + ' off square; at least ' + s[5] + ' end to end.');
+      lines.push(row.name + ' — ' + s[0] + ' off the floor. ' + s[1] + ' between the leg centres, ' + s[2] + ' between the legs face to face. Through legs '
+        + s[3] + ' thick, ' + s[4] + ' off square. At least ' + s[5] + ' end to end.');
     });
     return lines.join('\n');
   }
@@ -1050,14 +1596,35 @@
     });
     sel.value = chair().id;
     document.getElementById('units-' + state.units).checked = true;
+    document.getElementById('shape-' + (isRound() ? 'round' : 'square')).checked = true;
   }
+
+  var STRETCH_HINT = {
+    square: 'A stretcher here is a level stick that goes right through two of the legs above: between the two front legs, between the two back legs, or from a front leg to a back leg. Pick which, and how high off the floor it sits, and read the shortest stretcher that will do.',
+    round: 'A stretcher here is a level stick that goes right through two of the legs above. Type how high off the floor it sits and read the shortest stretcher that will do.',
+  };
 
   function renderAll() {
     refreshChairBar();
     var legs = document.getElementById('legs');
     legs.textContent = '';
-    chair().legs.forEach(function (leg) { legs.appendChild(buildCard(leg)); });
+    if (isRound()) legs.appendChild(buildRoundCard());
+    else chair().legs.forEach(function (leg) { legs.appendChild(buildCard(leg)); });
+    document.getElementById('add-leg').hidden = isRound();
+    document.getElementById('stretchers-hint').textContent = STRETCH_HINT[isRound() ? 'round' : 'square'];
     refreshRest();
+  }
+
+  // The round seat's one card, built again in place.
+  function rebuildRoundCard(card, focusSelector) {
+    var fresh = buildRoundCard();
+    if (card.querySelector('details').open) fresh.querySelector('details').open = true;
+    card.parentNode.replaceChild(fresh, card);
+    if (focusSelector) {
+      var again = fresh.querySelector(focusSelector);
+      if (again) again.focus();
+    }
+    return fresh;
   }
 
   function rebuildCard(card, leg, focusSelector) {
@@ -1093,8 +1660,18 @@
         var l = legById(c.getAttribute('data-id'));
         var box = c.querySelector('input[data-chair-key="' + chairKey + '"]');
         if (box && box !== ev.target) box.value = chair()[chairKey];
-        if (l) refreshCard(c, l);
+        if (c.hasAttribute('data-round')) refreshRoundCard(c);
+        else if (l) refreshCard(c, l);
       });
+      refreshRest();
+      return;
+    }
+    if (card.hasAttribute('data-round')) {
+      var rkey = ev.target.getAttribute('data-rkey');
+      if (!rkey) return;
+      round()[rkey] = ev.target.value;
+      save();
+      refreshRoundCard(card);
       refreshRest();
       return;
     }
@@ -1110,6 +1687,16 @@
   legsBox.addEventListener('change', function (ev) {
     var prop = ev.target.getAttribute && ev.target.getAttribute('data-set');
     var card = cardOf(ev.target);
+    var rprop = ev.target.getAttribute && ev.target.getAttribute('data-rset');
+    if (rprop && card && card.hasAttribute('data-round')) {
+      // How many legs changes nothing that is typed; the other two swap a typing box for a worked-out one.
+      if (rprop === 'count') round().count = pick(ev.target.value, ROUND_COUNTS, '3');
+      else setRoundChoice(rprop, ev.target.value);
+      save();
+      rebuildRoundCard(card, 'input[data-rset="' + rprop + '"]:checked');
+      refreshRest();
+      return;
+    }
     if (!prop || !card) return;
     var leg = legById(card.getAttribute('data-id'));
     if (!leg) return;
@@ -1125,6 +1712,14 @@
     var act = ev.target.getAttribute && ev.target.getAttribute('data-act');
     var card = cardOf(ev.target);
     if (!act || !card) return;
+    if (card.hasAttribute('data-round')) {
+      if (act !== 'under') return;
+      round().fEdge = '0';
+      save();
+      rebuildRoundCard(card, 'button[data-act="under"]');
+      refreshRest();
+      return;
+    }
     var legs = chair().legs;
     var leg = legById(card.getAttribute('data-id'));
     if (!leg) return;
@@ -1197,17 +1792,21 @@
   stretchersBox.addEventListener('change', function (ev) {
     var prop = ev.target.getAttribute && ev.target.getAttribute('data-sset');
     var card = stretcherCardOf(ev.target);
-    if (prop !== 'pair' || !card) return;
+    if ((prop !== 'pair' && prop !== 'step') || !card) return;
     var st = stretcherById(card.getAttribute('data-id'));
     if (!st) return;
-    var parts = ev.target.value.split('|');
-    st.from = parts[0] || '';
-    st.to = parts[1] || '';
-    st.across = parts[2] === '1' || st.from === st.to; // a leg and itself is the pair
+    if (prop === 'step') {
+      st.step = ev.target.value;
+    } else {
+      var parts = ev.target.value.split('|');
+      st.from = parts[0] || '';
+      st.to = parts[1] || '';
+      st.across = parts[2] === '1' || st.from === st.to; // a leg and itself is the pair
+    }
     save();
     var fresh = buildStretcherCard(st);
     card.parentNode.replaceChild(fresh, card);
-    var again = fresh.querySelector('select[data-sset="pair"]');
+    var again = fresh.querySelector('select[data-sset]');
     if (again) again.focus();
     refreshSummary();
   });
@@ -1216,7 +1815,7 @@
     var act = ev.target.getAttribute && ev.target.getAttribute('data-act');
     var card = stretcherCardOf(ev.target);
     if (act !== 'remove' || !card) return;
-    var list = chair().stretchers;
+    var list = stretchers();
     var st = stretcherById(card.getAttribute('data-id'));
     if (!st) return;
     var typed = [st.name, st.height, st.legDia].some(function (v) { return String(v).trim() !== ''; });
@@ -1229,7 +1828,7 @@
 
   document.getElementById('add-stretcher').addEventListener('click', function () {
     var st = newStretcher();
-    chair().stretchers.push(st);
+    stretchers().push(st);
     var card = buildStretcherCard(st);
     stretchersBox.appendChild(card);
     save();
@@ -1244,19 +1843,42 @@
     if (opt) opt.textContent = chair().name || 'Untitled ' + (state.chairs.indexOf(chair()) + 1);
   });
 
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="shape"]'), function (radio) {
+    radio.addEventListener('change', function () {
+      chair().shape = radio.value === 'round' ? 'round' : 'square';
+      save();
+      renderAll();
+    });
+  });
+
   document.getElementById('chair-pick').addEventListener('change', function (ev) {
     state.currentId = ev.target.value;
+    editProject(false);
     save();
     renderAll();
   });
 
+  var editButton = document.getElementById('edit-button');
+  var editor = document.getElementById('project-edit');
+  function editProject(open) {
+    editor.hidden = !open;
+    editButton.setAttribute('aria-expanded', String(open));
+    editButton.textContent = open ? 'Done' : 'Edit';
+    if (open) document.getElementById('chair-name').focus();
+  }
+  editButton.addEventListener('click', function () { editProject(editor.hidden); });
+  document.getElementById('chair-name').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === 'Escape') { editProject(false); editButton.focus(); }
+  });
+
   document.getElementById('chair-new').addEventListener('click', function () {
     var c = newChair();
+    c.shape = chair().shape;
     state.chairs.push(c);
     state.currentId = c.id;
     save();
     renderAll();
-    document.getElementById('chair-name').focus();
+    editProject(true);
   });
 
   document.getElementById('chair-delete').addEventListener('click', function () {
@@ -1265,6 +1887,7 @@
     state.chairs.splice(state.chairs.indexOf(c), 1);
     if (!state.chairs.length) state.chairs.push(newChair());
     state.currentId = state.chairs[0].id;
+    editProject(false);
     save();
     renderAll();
   });
@@ -1275,23 +1898,23 @@
       var from = state.units;
       if (to === from) return;
       var k = to === 'mm' ? M.MM_PER_IN : 1 / M.MM_PER_IN;
+      // Keep enough precision for 1/64-inch stock and metric decimals
+      // to survive a round trip, including in projects that aren't open.
+      function convert(record, keys) {
+        keys.forEach(function (key) {
+          var v = M.parseLength(record[key], from);
+          if (v == null || !Number.isFinite(v * k)) return;
+          var next = v * k;
+          var simple = M.inputText(next, to);
+          record[key] = Math.abs(M.parseLength(simple, to) - next) < 2e-7
+            ? simple : String(Number(next.toFixed(8)));
+        });
+      }
       state.chairs.forEach(function (c) {
-        CHAIR_LENGTH_KEYS.concat(STRETCH_CHAIR_KEYS).forEach(function (key) {
-          var v = M.parseLength(c[key], from);
-          if (typeof v === 'number' && !isNaN(v)) c[key] = M.inputText(v * k, to);
-        });
-        c.stretchers.forEach(function (st) {
-          STRETCH_KEYS.forEach(function (key) {
-            var v = M.parseLength(st[key], from);
-            if (typeof v === 'number' && !isNaN(v)) st[key] = M.inputText(v * k, to);
-          });
-        });
-        c.legs.forEach(function (leg) {
-          LENGTH_KEYS.forEach(function (key) {
-            var v = M.parseLength(leg[key], from);
-            if (typeof v === 'number' && !isNaN(v)) leg[key] = M.inputText(v * k, to);
-          });
-        });
+        convert(c, CHAIR_LENGTH_KEYS.concat(STRETCH_CHAIR_KEYS));
+        c.stretchers.concat(c.roundStretchers).forEach(function (st) { convert(st, STRETCH_KEYS); });
+        convert(c.round, ROUND_LENGTH_KEYS);
+        c.legs.forEach(function (leg) { convert(leg, LENGTH_KEYS); });
       });
       state.units = to;
       save();
@@ -1299,17 +1922,54 @@
     });
   });
 
-  document.getElementById('copy').addEventListener('click', function () {
+  function copyPlan(event) {
     var note = document.getElementById('copy-note');
+    var box = document.getElementById('copy-text');
+    var button = event.currentTarget;
     var body = summaryText();
-    var done = function () { note.textContent = 'Copied.'; };
-    var failed = function () { note.textContent = 'This browser would not copy. Select the table and copy it by hand.'; };
+    function done() {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy plan'; }, 1800);
+    }
+    function failed() {
+      note.textContent = 'Automatic copying is unavailable. Copy the selected text below.';
+      box.value = body;
+      box.hidden = false;
+      box.focus();
+      box.select();
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(body).then(done, failed);
     else failed();
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(function (button) { button.addEventListener('click', copyPlan); });
+  document.querySelectorAll('[data-print]').forEach(function (button) {
+    button.addEventListener('click', function () { window.print(); });
   });
 
-  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  // Keep the same complete cut list in both outputs. Tables can be wider
+  // than the paper, especially with the columns for the underside mark.
+  window.addEventListener('beforeprint', function () {
+    var sheet = document.getElementById('print-plan');
+    sheet.textContent = '';
+    summaryText().split('\n').forEach(function (line, i) {
+      sheet.appendChild(el(i ? 'p' : 'h1', { text: line }));
+    });
+    function printDrawing(card, label) {
+      var pics = card.querySelector('.pics');
+      if (pics) sheet.appendChild(el('div', { class: 'drawing' }, [
+        el('h2', { text: label }), pics.cloneNode(true),
+      ]));
+    }
+    legsBox.querySelectorAll('.card').forEach(function (card, i) {
+      printDrawing(card, isRound() ? roundName() : legLabel(chair().legs[i]));
+    });
+    stretchersBox.querySelectorAll('.card').forEach(function (card, i) {
+      var st = stretchers()[i];
+      printDrawing(card, st.name || autoName(st));
+    });
+  });
 
   renderAll();
-  save();
+  showSaveStatus(storageProblem);
 })();

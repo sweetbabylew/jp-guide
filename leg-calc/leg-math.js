@@ -29,8 +29,12 @@
 // section 3), and test.mjs holds the two apps to the same numbers.
 //
 // A stretcher is a level stick between two legs at one height off the floor
-// (solveStretcher, at the foot of the file). To put two legs in one picture
-// it needs the seat's width, its depth, or both.
+// (solveStretcher). To put two legs in one picture it needs the seat's width,
+// its depth, or both.
+//
+// A round seat with its legs spaced evenly round it has no corner to measure
+// from. Its legs are measured from the rim in toward the centre instead
+// (solveRound and solveRoundStretcher, at the foot of the file).
 //
 // The file loads as a plain <script> so the page opens from a double-click,
 // and Node imports it for its side effect (test.mjs).
@@ -64,16 +68,22 @@
     var sign = 1;
     if (s.charAt(0) === '-') { sign = -1; s = s.slice(1).trim(); }
     else if (s.charAt(0) === '+') { s = s.slice(1).trim(); }
+    // Expand only a complete vulgar fraction expression; do not normalize
+    // malformed combinations into a valid ASCII fraction.
+    var fractions = { '¼':'1/4', '½':'1/2', '¾':'3/4', '⅐':'1/7', '⅑':'1/9', '⅒':'1/10', '⅓':'1/3', '⅔':'2/3', '⅕':'1/5', '⅖':'2/5', '⅗':'3/5', '⅘':'4/5', '⅙':'1/6', '⅚':'5/6', '⅛':'1/8', '⅜':'3/8', '⅝':'5/8', '⅞':'7/8' };
+    var vulgar = s.match(/^(?:(\d+)\s*)?([¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])$/);
+    if (vulgar) s = (vulgar[1] ? vulgar[1] + ' ' : '') + fractions[vulgar[2]];
     var v;
     var m;
     if ((m = s.match(/^(\d+)[\s-]+(\d+)\s*\/\s*(\d+)$/))) v = +m[1] + (+m[2]) / (+m[3]);
     else if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) v = (+m[1]) / (+m[2]);
     else if (/^(\d+\.?\d*|\.\d+)$/.test(s)) v = parseFloat(s);
     else return NaN;
+    if (m && m.slice(1).some(function (part) { return !Number.isFinite(+part); })) return NaN;
     if (!isFinite(v)) return NaN;
     v *= sign;
     if (given && given !== units) v = given === 'mm' ? v / MM_PER_IN : v * MM_PER_IN;
-    return v;
+    return Number.isFinite(v) ? v : NaN;
   }
 
   // Text to degrees. Blank gives null, unreadable gives NaN.
@@ -83,7 +93,8 @@
     if (s === '') return null;
     s = s.replace(/\s*(°|degrees|degree|deg)$/, '');
     if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
-    return parseFloat(s);
+    var value = parseFloat(s);
+    return Number.isFinite(value) ? value : NaN;
   }
 
   function trimZeros(s) {
@@ -92,6 +103,8 @@
 
   // Inches as a tape reads them, to the nearest 1/den: "13 1/16", "3/4", "-1/2".
   function inchFraction(value, den) {
+    if (!Number.isFinite(value)) return '—';
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER / 64) return String(value);
     den = den || 16;
     var n = Math.round(Math.abs(value) * den);
     var whole = Math.floor(n / den);
@@ -107,6 +120,8 @@
 
   // A length for reading: inches to the 1/16, millimetres to the 0.1. No unit.
   function formatLength(value, units) {
+    if (!Number.isFinite(value)) return '—';
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER / 10) return String(value);
     if (units === 'mm') {
       var r = Math.round(value * 10) / 10;
       return trimZeros((r === 0 ? 0 : r).toFixed(1));
@@ -117,6 +132,8 @@
   // A length for an "at least": rounded up, never down. Inches to the next
   // 1/16, millimetres to the next whole one.
   function formatLengthUp(value, units) {
+    if (!Number.isFinite(value)) return '—';
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER / 16) return String(value);
     if (units === 'mm') return String(Math.ceil(value - 1e-9) || 0);
     return inchFraction(Math.ceil(value * 16 - 1e-9) / 16, 16);
   }
@@ -124,6 +141,8 @@
   // A length to put back into a typing box without losing much: a fraction
   // when it is one (to the 1/64), otherwise decimals.
   function inputText(value, units) {
+    if (!Number.isFinite(value)) return '—';
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER / 1000) return String(value);
     if (units === 'mm') return trimZeros((Math.round(value * 100) / 100 || 0).toFixed(2));
     var n = Math.round(value * 64);
     if (Math.abs(value * 64 - n) < 1e-6) return inchFraction(value, 64);
@@ -131,12 +150,16 @@
   }
 
   function formatAngle(deg) {
+    if (!Number.isFinite(deg)) return '—';
+    if (Math.abs(deg) > Number.MAX_SAFE_INTEGER / 10) return String(deg) + '°';
     var r = Math.round(deg * 10) / 10;
     return (r === 0 ? 0 : r).toFixed(1) + '°';
   }
 
   // An angle to put back into a typing box: two decimals at most.
   function angleInputText(deg) {
+    if (!Number.isFinite(deg)) return '—';
+    if (Math.abs(deg) > Number.MAX_SAFE_INTEGER / 100) return String(deg);
     return trimZeros((Math.round(deg * 100) / 100 || 0).toFixed(2));
   }
 
@@ -144,6 +167,17 @@
     var o = { ok: false, error: error };
     if (extra) for (var k in extra) o[k] = extra[k];
     return o;
+  }
+
+  // A finite input can still overflow during geometry. Refuse such an answer.
+  function finiteTree(value) {
+    if (typeof value === 'number') return Number.isFinite(value);
+    if (value && typeof value === 'object') return Object.keys(value).every(function (key) { return finiteTree(value[key]); });
+    return true;
+  }
+
+  function checkedAnswer(out) {
+    return finiteTree(out) ? out : fail('numeric-range');
   }
 
   // Which numbers a question needs before it can be answered.
@@ -182,7 +216,7 @@
   function solveLeg(q) {
     var need = needed(q);
     var unreadable = need.concat(['thick', 'tilt', 'tenonDia', 'footDia']).filter(function (k) {
-      return typeof q[k] === 'number' && isNaN(q[k]);
+      return q[k] != null && !Number.isFinite(q[k]);
     });
     if (unreadable.length) return { ok: false, unreadable: unreadable };
     var missing = need.filter(function (k) { return q[k] == null; });
@@ -324,7 +358,7 @@
       out.rough = length + (out.trimTenon || 0) + (out.trimFoot || 0);
       if (out.through != null) out.roughThrough = out.rough + out.through;
     }
-    return out;
+    return checkedAnswer(out);
   }
 
   // Which numbers a stretcher needs before it can be answered.
@@ -358,9 +392,12 @@
   // the side the leg leans away to, r cos A / sin A further on: the same
   // half-the-thickness-times-the-slant as a foot sawn flush with the floor.
   function solveStretcher(q) {
+    if (!q.a || !q.b || !finiteTree(q.a) || !finiteTree(q.b)) return fail('legs-unsolved');
+    var legFields = ['mSide', 'mEndPlan', 'fSide', 'fEnd', 'heightAtMortise', 'tilt'];
+    if (![q.a, q.b].every(function (leg) { return legFields.every(function (key) { return Number.isFinite(leg[key]); }); })) return fail('legs-unsolved');
     var need = stretcherNeeds(q);
     var unreadable = need.concat(['stretcherDia', 'legDia']).filter(function (k) {
-      return typeof q[k] === 'number' && isNaN(q[k]);
+      return q[k] != null && !Number.isFinite(q[k]);
     });
     if (unreadable.length) return { ok: false, unreadable: unreadable };
     var missing = need.concat(['stretcherDia', 'legDia']).filter(function (k) { return q[k] == null; });
@@ -415,7 +452,7 @@
     var ma = meet(A), mb = meet(B);
     var gap = between - ma.face - mb.face;
     if (!(gap > 0)) return fail('legs-touch');
-    return {
+    return checkedAnswer({
       ok: true,
       height: h,
       stretcherDia: q.stretcherDia,
@@ -429,10 +466,116 @@
       offSquareB: mb.offSquare,
       a: ma,
       b: mb,
+    });
+  }
+
+  // ------------------------------------------------------------ round seat --
+  // A round seat with its legs spaced evenly round it (a three-legged stool,
+  // say). Every leg is the same, and each one leans straight out, or in, along
+  // the line from the centre of the seat through its mortise. So that line is
+  // the sightline and there is one angle to find.
+  //   count    how many legs; 3 when not given
+  //   dia      the seat, right across. Optional: without it the angle and the
+  //            leg length still come out, and the layout does not
+  //   mEdge    the mortise, in from the edge toward the centre, on the seat
+  //   fEdge    the foot, from the edge toward the centre, plumb below it
+  //            (0 = under the edge, negative = out past the edge)
+  //   angle    the lean off square to the seat, + = foot out toward the edge
+  //   find     'angle' | 'foot' | 'mortise', and known 'height' | 'length',
+  //            as for solveLeg; thick, tenonDia and footDia too
+  //
+  // One leg of it is solveLeg's leg, with the side edge put where the line from
+  // the centre through the mortise crosses the rim, and no rake. The seat is
+  // level: legs that are all alike cannot hold up a tilted one.
+  function roundNeeds(q) {
+    var need = [];
+    if (q.find !== 'mortise') need.push('mEdge');
+    if (q.find !== 'foot') need.push('fEdge');
+    need.push(q.known === 'length' ? 'length' : 'height');
+    if (q.find !== 'angle') need.push('angle');
+    return need;
+  }
+
+  function solveRound(q) {
+    var need = roundNeeds(q);
+    var unreadable = need.concat(['dia', 'thick', 'tenonDia', 'footDia']).filter(function (k) {
+      return q[k] != null && !Number.isFinite(q[k]);
+    });
+    if (unreadable.length) return { ok: false, unreadable: unreadable };
+    var missing = need.filter(function (k) { return q[k] == null; });
+    if (missing.length) return { ok: false, missing: missing };
+
+    var n = q.count == null ? 3 : q.count;
+    if (!Number.isSafeInteger(n) || n < 3) return fail('count-range');
+    if (q.dia != null && !(q.dia > 0)) return fail('seat-zero');
+    var out = solveLeg({
+      find: q.find, known: q.known, pair: 'rs', end: 'front', tilt: 0,
+      mSide: q.mEdge, mEnd: 0, fSide: q.fEdge, fEnd: 0, height: q.height, length: q.length,
+      rake: 0, splay: q.angle, thick: q.thick, tenonDia: q.tenonDia, footDia: q.footDia,
+    });
+    if (!out.ok) {
+      if (out.error === 'rake-splay-range') out.error = 'angle-range';
+      return out;
+    }
+    out.count = n;
+    out.between = 360 / n;       // degrees from one leg round to the next
+    out.mEdge = out.mSide;
+    out.fEdge = out.fSide;
+    out.angle = out.splay;       // signed: + = foot out toward the edge
+    if (out.edgeName) out.edgeName = 'rim';
+    if (out.mEdge < -1e-9) return fail('mortise-off');
+    out.layout = null;
+    if (q.dia != null) {
+      var R = q.dia / 2;
+      var rM = R - out.mEdge, rF = R - out.fEdge;
+      if (!(rM > 1e-9)) return fail('mortise-centre', { limit: R });
+      if (!(rF > 1e-9)) return fail('foot-centre', { limit: R });
+      var half = Math.PI / n;
+      out.dia = q.dia;
+      out.layout = {
+        mortiseRadius: rM,                        // the circle the mortises sit on, struck from the centre
+        mortiseChord: 2 * rM * Math.sin(half),    // one mortise to the next, in a straight line
+        footRadius: rF,
+        footChord: 2 * rF * Math.sin(half),
+        // The straight line from one foot to the next: how far it is from the
+        // centre, and how far the seat's edge is out past it half-way between
+        // the two legs (a minus number when the line is outside the seat).
+        footLine: rF * Math.cos(half),
+        overhang: R - rF * Math.cos(half),
+      };
+    }
+    return checkedAnswer(out);
+  }
+
+  // A level stretcher between two legs of a round seat.
+  //   q.leg    an answer from solveRound that has its layout (the diameter typed)
+  //   q.step   how many legs round the second one is; 1 = the next leg
+  //   q.height, q.stretcherDia, q.legDia   as for solveStretcher
+  // The two legs are mirror images across the line from the centre that runs
+  // half-way between them, so they are solveStretcher's pair, a leg and its twin
+  // on the far side, once the leg is measured from that line: the width is the
+  // seat's diameter and the side edge is the rim's tangent square to the line.
+  function solveRoundStretcher(q) {
+    var r = q.leg;
+    if (!r || !r.ok || !finiteTree(r)) return fail('legs-unsolved');
+    if (!Number.isSafeInteger(r.count) || r.count < 3) return fail('count-range');
+    if (!r.layout) return { ok: false, missing: q.height == null ? ['dia', 'height'] : ['dia'] };
+    var step = q.step == null ? 1 : q.step;
+    if (!Number.isSafeInteger(step) || !(step >= 1) || step > r.count / 2) return fail('step-range');
+    var half = Math.PI * step / r.count;
+    var R = r.dia / 2;
+    var twin = {
+      mSide: R - r.layout.mortiseRadius * Math.sin(half), mEndPlan: -r.layout.mortiseRadius * Math.cos(half),
+      fSide: R - r.layout.footRadius * Math.sin(half), fEnd: -r.layout.footRadius * Math.cos(half),
+      heightAtMortise: r.heightAtMortise, tilt: 0, end: 'front',
     };
+    return solveStretcher({ a: twin, b: twin, across: true, width: r.dia, height: q.height, stretcherDia: q.stretcherDia, legDia: q.legDia });
   }
 
   root.LegMath = {
+    roundNeeds: roundNeeds,
+    solveRound: solveRound,
+    solveRoundStretcher: solveRoundStretcher,
     stretcherNeeds: stretcherNeeds,
     solveStretcher: solveStretcher,
     MM_PER_IN: MM_PER_IN,
