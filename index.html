@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>chairmak.ing — Lewis Laskin</title>
-<meta name="description" content="A working notebook for chairmakers: the Jimmy Possum field guide, chairagram measured-drawing tool, a practical tool list, a curated directory of chairmaking classes, and free plans for a breakdown workbench.">
+<meta name="description" content="A working notebook for chairmakers with the Legulator leg calculator, the Jimmy Possum field guide, chairagram, tools, classes and free workbench plans.">
 <link rel="canonical" href="https://chairmak.ing/">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -159,6 +159,10 @@ h1 {
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center;
 }
 .bench-art img { width: 100%; height: auto; display: block; mix-blend-mode: multiply; transform: scale(1.22); }
+.project--legs {
+  grid-column: span 12; min-height: 300px; padding-right: 52%; background: var(--paper);
+}
+.leg-art { position: absolute; right: 3%; width: 44%; top: 50%; transform: translateY(-50%); }
 .feedback {
   margin-top: 62px; padding: 30px 32px; display: grid; grid-template-columns: 1.6fr auto; gap: 34px;
   align-items: center; color: #f7f4ec; background: var(--navy); border-radius: 3px;
@@ -198,6 +202,8 @@ footer {
   .project--bench .project-kicker { margin-bottom: 26px; }
   .bench-art { top: auto; left: 14px; right: 14px; bottom: 8px; width: auto; height: 180px; }
   .bench-art img { width: 100%; height: 180px; object-fit: contain; transform: scale(1.1); }
+  .project--legs { min-height: 0; padding-right: 22px; }
+  .leg-art { position: static; transform: none; width: 100%; max-height: 185px; margin: 14px 0 20px; }
   .feedback { grid-template-columns: 1fr; padding: 26px 22px; }
   footer { padding-inline: 18px; flex-direction: column; gap: 6px; }
 }
@@ -223,6 +229,7 @@ footer {
       <div class="hero-links">
         <a href="#work">Explore the work ↓</a>
         <a href="/classes/">Find a class ↗</a>
+        <a href="/leg-calc/">Try the Legulator ↗</a>
       </div>
     </div>
     <figure class="hero-figure">
@@ -236,10 +243,10 @@ footer {
     <div class="section-intro">
       <div>
         <p class="eyebrow">The work</p>
-        <h2 id="work-title">Five ways into a chair.</h2>
+        <h2 id="work-title">Six ways into a chair.</h2>
       </div>
-      <p>One field guide, one drawing experiment, two practical references, and a workbench to build.
-        Everything here is built to be used at the bench—or to help you find one.</p>
+      <p>Find a class, choose your tools or build a workbench. Then follow a field guide,
+        draw a chair from photographs or work out the angles for your next stool.</p>
     </div>
 
     <div class="project-grid">
@@ -300,6 +307,40 @@ footer {
         <div class="bench-art" aria-hidden="true">
           <img src="/workbench/media/assembled.jpg" alt="" width="880" height="660" loading="lazy">
           <img src="/workbench/media/closed.jpg" alt="" width="880" height="660" loading="lazy">
+        </div>
+      </a>
+
+      <a class="project project--legs" href="/leg-calc/">
+        <div class="project-kicker"><span>06 · Leg calculator</span></div>
+        <svg class="leg-art" viewBox="0 0 460 220" fill="none" stroke="currentColor" stroke-width="1.6"
+             aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="117" cy="106" r="91" fill="var(--ground)"/>
+          <circle cx="117" cy="106" r="59.5" stroke-dasharray="1 5" stroke="var(--muted)"/>
+          <path d="M32.1 57H201.9L117 204Z" stroke="var(--rust)" stroke-dasharray="5 5" opacity=".6"/>
+          <path d="M117 165.5V106L65.5 76.25M117 106L168.5 76.25" stroke="var(--blue)" stroke-dasharray="3 4"/>
+          <path d="M117 130A24 24 0 0 0 137.8 94" stroke="var(--blue)"/>
+          <g stroke="var(--rust)" stroke-width="5">
+            <path d="M117 165.5V204M65.5 76.25L32.1 57M168.5 76.25L201.9 57"/>
+            <g fill="var(--rust)"><circle cx="117" cy="204" r="3"/><circle cx="32.1" cy="57" r="3"/><circle cx="201.9" cy="57" r="3"/></g>
+          </g>
+          <g fill="var(--paper-light)">
+            <circle cx="117" cy="165.5" r="6"/><circle cx="65.5" cy="76.25" r="6"/><circle cx="168.5" cy="76.25" r="6"/>
+          </g>
+          <path d="M110 106H124M117 99V113M270 195H438"/>
+          <path d="M268 19H347V33H268" fill="var(--ground)"/>
+          <path d="M327 33V195" stroke-dasharray="4 5" stroke="var(--muted)"/>
+          <path d="M327 33L351.75 195" stroke-width="5" stroke="var(--rust)"/>
+          <path d="M327 91A58 58 0 0 0 335.8 90.3L362 78" stroke="var(--blue)"/>
+          <g fill="var(--blue)" stroke="none" font-size="17" font-weight="700">
+            <text x="146" y="113" stroke="var(--ground)" stroke-width="5" paint-order="stroke">120°</text>
+            <text x="368" y="81">8.7°</text>
+          </g>
+        </svg>
+        <div>
+          <h3>The Legulator</h3>
+          <p>Where should the feet land? Start with a three-legged stool or a straight-edged
+            seat. Work out where to bore, how far to lean the bit and how long to cut each leg and stretcher.</p>
+          <span class="project-cta">Open the leg calculator ↗</span>
         </div>
       </a>
     </div>
